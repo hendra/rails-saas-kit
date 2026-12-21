@@ -898,5 +898,8 @@ Base: `main` (initial commit 8673357)
 - `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/system/full_flow_spec.rb --format documentation` => **PASS** (1 example, 0 failures).
 - PR #1 CI run **50817641560** (head `56f8975`) => **SUCCESS** (8/8 green). Runs 50816629292/50818647079 failed e2e only (flakes, now hardened).
 
+### Verification (final for this session)
+- PR #1 CI run **50820613512** (head `44926148457ac9c1edfcb7a2664f0cb544031afe`) => **SUCCESS** (8/8 green: quality, unit, integration, isolation, e2e, security, docs, build).
+
 ### Next task
-- Push this hardening commit and confirm PR #1 CI green on the exact new head; then await maintainer decision (no merge/tag/release/publish). If e2e flakes recur, harden the specific failing step only.
+- Await maintainer decision on GO_WITH_EXCEPTIONS (EX-001/EX-002/EX-003). No merge/tag/release/publish without explicit maintainer authorization.
