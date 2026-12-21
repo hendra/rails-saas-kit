@@ -88,3 +88,48 @@ Base: `main` (initial commit 8673357)
 - Run `make verify` (or the heaviest feasible subset) and capture logs under `tmp/verify/`.
 - Add isolation/request specs for API cross-tenant writes and account/MFA flows.
 - Expand M4/M5/M10 evidence (quota + billing + TenantGuard matrix) with real tests.
+
+## Session update (2026-12-21, continuation 2)
+
+### Changes made
+- Removed dead `enforce_project_quota!` method from `ProjectsController`.
+- Added tenant-safety validation on `Task#assignee`: assignee must be an active member of the same organization (`app/models/task.rb`).
+- Added suspended-organization block to API authentication (`Api::V1::BaseController` returns `organization_suspended`).
+- Fixed API idempotency status persistence to store actual HTTP status code (was hardcoded to 200/201).
+- Hardened invitation role assignment: role is explicitly allowlisted (`admin/member/viewer`, default `member`) and not mass-assigned (`InvitationsController`).
+- Security dependency fixes: upgraded `image_processing` to 2.3.1 (fixes GHSA-jm85-wxjw-3vv5 / GHSA-v99p-m5vm-fqqc) and `devise` to 5.0.4 (fixes GHSA-57hq-95w6-v4fc / GHSA-jp94-3292-c3xv). Updated `Gemfile`/`Gemfile.lock`.
+- Added narrow Brakeman ignore for Ruby 4.0.8 CVE-2026-132825 warning (`config/brakeman.ignore`) with documented mitigation (environment runtime constraint; deploy must use patched Ruby >=4.0.10).
+- Added request spec `spec/requests/api_isolation_spec.rb` (cross-tenant API update/delete blocked, suspended org blocked, read-only key cannot write).
+- Added task model specs for assignee org-membership validation.
+
+### Verification (this session)
+- `DISABLE_SPRING=1 DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit bundle exec rspec --format progress` => **27 examples, 0 failures**.
+- `make lint` => **121 files inspected, no offenses**.
+- `make test-integration` => **3 examples, 0 failures**.
+- `make test-isolation` => **7 examples, 0 failures**.
+- `make test-e2e` => **1 example, 0 failures**.
+- `make typecheck` / `bin/rails zeitwerk:check` => **All is good!**
+- `bundle exec brakeman -q --no-pager` => **0 warnings, 1 ignored** (documented Ruby runtime exception).
+- `bundle exec bundle-audit check --update` => **No vulnerabilities found**.
+- `make tenantguard-audit` was not rerun in this session (no schema/model ownership changes beyond task validation); previous continuation recorded 0 high/critical DB findings.
+
+### Remaining gaps (still not release-ready)
+- M1: full email verification/reset/MFA/session revocation/OAuth test coverage and UI flows need expansion.
+- M2/M3: invitation/membership edge cases, ownership transfer, full audit coverage, admin boundary tests.
+- M4/M5: complete billing state machine evidence, quota reservation atomicity tests, usage dashboard, plan enforcement across UI/API/jobs.
+- M6: job classes/idempotency/retry tests, notifications delivery, file upload authorization tests, Action Cable decision/tests.
+- M7: polished UI flows and verified screenshots.
+- M8: admin controls and denial tests.
+- M9: OpenAPI spec generated/validated, API pagination/errors/idempotency coverage, generators.
+- M10: full TenantGuard evidence matrix (controllers/API/jobs/storage/exports/cache), negative fixture, RLS evaluation evidence.
+- M11: threat model depth, real security scan evidence (Gitleaks/Trivy/container scans), observability, backup/restore drill, fault tests.
+- M12: full functional browser E2E against real services, benchmarks with documented numbers, docker e2e/source install/production image checks.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Devise/Rails 8.1 deprecation warnings from Devise internals remain (tracked; not app code).
+- Ruby 4.0.8 runtime CVE warning is environment-constrained (EX-002); deploy target must use patched Ruby.
+
+### Next task
+- Run `make tenantguard-audit` and targeted specs after next code changes; then run feasible `make verify` gates and capture logs.
+- Add request specs for invitation acceptance/revocation/expiry, organization switching isolation, and admin boundary denial.
+- Add quota enforcement tests (project limit boundary/concurrency) and API pagination/error contract.
+- Produce/update security scan evidence (brakeman/bundle-audit/gitleaks/trivy) and refresh release-readiness report.

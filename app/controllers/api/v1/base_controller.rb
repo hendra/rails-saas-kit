@@ -32,6 +32,9 @@ module Api
         unless Current.membership&.active?
           render json: { error: "unauthorized" }, status: :unauthorized and return
         end
+        if Current.organization&.suspended?
+          render json: { error: "organization_suspended" }, status: :forbidden and return
+        end
       end
 
       def set_current_attributes

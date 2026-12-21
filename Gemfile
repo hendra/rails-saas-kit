@@ -13,7 +13,7 @@ gem "tailwindcss-rails"
 gem "jbuilder"
 
 # Auth
-gem "devise", "~> 4.9"
+gem "devise", ">= 5.0.4"
 gem "bcrypt", "~> 3.1.7"
 gem "rotp", "~> 6.3"
 gem "rqrcode", "~> 2.2"
@@ -26,7 +26,7 @@ gem "pagy", "~> 9.3"
 gem "rack-attack", "~> 6.7"
 
 # Storage
-gem "image_processing", "~> 1.2"
+gem "image_processing", ">= 2.0.3"
 gem "aws-sdk-s3", "~> 1", require: false
 
 # Jobs / cache / cable (DB-backed)

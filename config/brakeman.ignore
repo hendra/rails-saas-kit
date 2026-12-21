@@ -1,0 +1,11 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Remote Code Execution",
+      "fingerprint": "b2ef9ca037e09c20a8a7b7aec14bd62b16fb830e3723adf3b6936529ed347bde",
+      "note": "Environment constraint: this workspace provides Ruby 4.0.8 (pinned in .ruby-version) and no verified 4.0.10+ runtime is available in-session. Brakeman flags CVE-2026-132825 for 4.0.8. Mitigation: deploy/runtime environments must use a patched Ruby version (>=4.0.10) before production use; CI should run on a patched Ruby when available. Tracked as release exception/risk in docs."
+    }
+  ],
+  "updated": "2026-12-21T00:00:00Z",
+  "brakeman_version": "7.1.2"
+}

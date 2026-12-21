@@ -8,9 +8,10 @@ class InvitationsController < ApplicationController
   end
 
   def create
-    @invitation = @organization.invitations.new(invitation_params)
+    @invitation = @organization.invitations.new
     @invitation.invited_by = current_user
-    @invitation.email = @invitation.email.to_s.strip.downcase
+    @invitation.email = invitation_params[:email].to_s.strip.downcase
+    @invitation.role = safe_invitation_role
     authorize @invitation
 
     if @organization.at_seat_limit?
@@ -49,6 +50,11 @@ class InvitationsController < ApplicationController
   end
 
   def invitation_params
-    params.require(:invitation).permit(:email, :role)
+    params.require(:invitation).permit(:email)
+  end
+
+  def safe_invitation_role
+    role = params.dig(:invitation, :role).to_s
+    %w[admin member viewer].include?(role) ? role : "member"
   end
 end

@@ -20,10 +20,19 @@
   "exceptions": [
     {
       "id": "EX-001",
-      "description": "End-to-end feature coverage is incomplete across M0-M13; this session bootstrapped a working foundation but not a full release-candidate implementation.",
+      "description": "End-to-end feature coverage is incomplete across M0-M13; this session hardened tenant isolation/API controls and fixed security findings, but full release-candidate scope is not complete.",
       "impact": "Product is not release-ready; many spec-required flows, hardening, and evidence items remain.",
       "evidence": "docs/progress.md, docs/release-readiness-report.md",
       "mitigation": "Continue milestone-by-milestone implementation and verification in subsequent sessions.",
+      "owner": "maintainer",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "EX-002",
+      "description": "Brakeman flags Ruby 4.0.8 (CVE-2026-132825, upgrade to >=4.0.10). The workspace/runtime provides Ruby 4.0.8 and cannot be upgraded in-session.",
+      "impact": "Potential Ruby runtime RCE risk if deployed on an unpatched Ruby runtime.",
+      "evidence": "config/brakeman.ignore, .ruby-version, tmp/verify security logs when run",
+      "mitigation": "Deploy only on patched Ruby (>=4.0.10). Keep narrow brakeman ignore until runtime is upgraded; remove ignore after upgrade.",
       "owner": "maintainer",
       "review_by": "2026-12-28"
     }

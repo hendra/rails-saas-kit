@@ -88,7 +88,16 @@ module Api
         end
 
         result = yield
-        IdempotencyKey.create!(organization: current_organization, key: key, request_path: request.path, request_method: request.method, request_hash: digest, response_status: (result[:status] == :created ? 201 : 200), response_body: result[:body])
+        status_code = Rack::Utils.status_code(result[:status])
+        IdempotencyKey.create!(
+          organization: current_organization,
+          key: key,
+          request_path: request.path,
+          request_method: request.method,
+          request_hash: digest,
+          response_status: status_code,
+          response_body: result[:body]
+        )
         result
       rescue ActiveRecord::RecordNotUnique
         existing = IdempotencyKey.find_by!(organization: current_organization, key: key)

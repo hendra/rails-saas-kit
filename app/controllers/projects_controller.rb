@@ -70,10 +70,4 @@ class ProjectsController < ApplicationController
   def project_params
     params.require(:project).permit(:name, :description, :status)
   end
-
-  def enforce_project_quota!
-    return unless current_organization.at_project_limit?
-    @project.errors.add(:base, "Project limit reached for your current plan")
-    raise ActiveRecord::RecordInvalid, @project
-  end
 end
