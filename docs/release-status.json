@@ -35,6 +35,15 @@
       "mitigation": "Deploy only on patched Ruby (>=4.0.10). Keep narrow brakeman ignore until runtime is upgraded; remove ignore after upgrade.",
       "owner": "maintainer",
       "review_by": "2026-12-28"
+    },
+    {
+      "id": "EX-003",
+      "description": "Trivy image scan reports HIGH/CRITICAL findings in ruby:4.0.8-slim base image/runtime: Ruby default gem json 2.18.0 (CVE-2026-33210, fixed in 2.18.3 but default gem is baked into pinned Ruby base image), Go stdlib vulns in thrust binary shipped by base image, and Debian perl/util-linux packages marked affected with no fixed version available at scan time. zlib fixed by apt upgrade; test gems removed from image; capybara fixture secret removed from image; Trivy FS is clean.",
+      "impact": "Container image security gate fails on upstream/base-image CVEs; not exploitable by app code changes alone but image is not fully clean.",
+      "evidence": "tmp/verify/trivy-image.log, Dockerfile, docs/progress.md (continuation 9)",
+      "mitigation": "Upgrade to patched Ruby/base image when available; rebuild image and rerun make security. Keep apt upgrade in Dockerfile; keep test gems excluded from production image. Re-evaluate perl/util-linux when Debian fixes are published.",
+      "owner": "maintainer",
+      "review_by": "2026-12-28"
     }
   ]
 }

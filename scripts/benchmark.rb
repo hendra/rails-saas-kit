@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 require "json"
-require "benchmark"
+require "fileutils"
+require "securerandom"
 
 def percentile(values, p)
   sorted = values.sort

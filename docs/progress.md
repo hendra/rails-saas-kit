@@ -394,3 +394,37 @@ Base: `main` (initial commit 8673357)
 - Add outbound webhook delivery/service hardening (SSRF controls, signing, retries) or document scope if deferred.
 - Extend isolation/race coverage (invitation accept vs seat limit, ownership transfer concurrency, API key revocation).
 - Produce security scan evidence and update release-readiness report.
+## Session update (2026-12-21, continuation 9)
+
+### Changes made
+- Fixed real benchmark blocker: `scripts/benchmark.rb` required `benchmark` (not a default gem in Ruby 4.0) but never used it; replaced with `fileutils`/`securerandom` requires. `make benchmark` now runs and writes `tmp/verify/benchmark.json`.
+- Fixed Docker build blocker: `Dockerfile` copied `Gemfile`/`Gemfile.lock` but not `.ruby-version` while Gemfile declares `ruby file: ".ruby-version"`; added `.ruby-version` to COPY. `make docker-build` now succeeds.
+- Hardened production image: changed `BUNDLE_WITHOUT` from `development` to `development:test` so test gems (capybara/rspec etc.) are not installed in production image; added `apt-get upgrade -y --no-install-recommends` in base stage to pick up available OS security patches.
+- Fixed actionable docs-site supply-chain findings (Trivy FS): upgraded `docs-site` deps from astro 5.7.0/starlight 0.34.0/sharp 0.33.5 to astro 7.5.2/starlight 0.43.3/sharp 0.35.6; regenerated `docs-site/package-lock.json`. Trivy FS now reports 0 vulns for docs-site/package-lock.json.
+
+### Verification (this session)
+- Baseline: `make lint` => 138 files inspected, no offenses. `make typecheck`/zeitwerk => OK. Full RSpec => **79 examples, 0 failures** (78 non-system + 1 system).
+- `make test-integration` => 3 examples, 0 failures. `make test-isolation` => 7 examples, 0 failures. `make test-e2e` => 1 example, 0 failures.
+- `make tenantguard-audit` => static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled only, known defense-in-depth gap).
+- `make build` => assets precompile OK + `boot ok`.
+- `make benchmark` => PASS (real numbers written to `tmp/verify/benchmark.json`: scoped list p50 0.462ms, CRUD p50 7.684ms, API-style list p50 0.506ms; single-process local disposable DB, not production claim).
+- `make docs-build` => PASS (Astro/Starlight build, 18 pages).
+- `make docker-build` => PASS after Dockerfile fixes (image `rails-saas-kit:verify` built).
+- `make release-dry-run` => PASS (source archive + SHA256SUMS + image ref recorded; SBOM skipped because syft not installed).
+- `make security` => PARTIAL FAIL (real scan, no gate weakening):
+  - Brakeman: 0 warnings, 1 ignored (EX-002 Ruby 4.0.8 runtime CVE, already documented).
+  - Bundler Audit: No vulnerabilities found.
+  - Gitleaks: no leaks found (14 commits scanned).
+  - Trivy FS: 0 HIGH/CRITICAL (Gemfile.lock clean, docs-site/package-lock.json clean after upgrade, Dockerfile 0 misconfigs).
+  - Trivy image: FAIL on upstream/base-image findings not fixable in-app on pinned Ruby 4.0.8: Ruby default gem `json 2.18.0` (CVE-2026-33210, fixed in 2.18.3 but default gem is baked into ruby:4.0.8-slim base image), Go stdlib in `thrust` binary (base image), and Debian OS packages `perl`/`util-linux` with no fixed versions available (marked affected). `zlib` was remediated by apt upgrade. `capybara` test-fixture secret finding removed by excluding test gems from image.
+
+### Remaining gaps / blockers
+- `make verify` cannot be fully green in this environment until base image/runtime CVEs are resolved upstream (Ruby 4.0.8 default json gem; thrust/go stdlib; perl/util-linux no-fix). This is environment/runtime-constrained, not an app-code defect.
+- M1-M12 remain incomplete against the full spec (full auth lifecycle edge cases, ownership transfer race evidence, complete billing state machine proof, quota atomicity across all paths, job/file/Cable real-behavior tests, polished UI/screenshots, admin completeness, OpenAPI validation, generator compile test, full TenantGuard matrix/negative fixture in verify pipeline, observability/backup-restore fault drills, full browser E2E matrix, benchmarks depth, clean-clone install proof).
+- M13 pending: no confirmed PR checks for final commit, no branch protection evidence update this session, no release publication.
+- SBOM generation skipped (syft not installed).
+- Ruby 4.0.8 runtime CVE (EX-002) remains.
+
+### Next task
+- Record/triage remaining Trivy image findings as structured exceptions with owner/review dates (base-image/runtime constrained) or upgrade Ruby/base image when patched release is available; then rerun `make security`/`make verify`.
+- Continue highest-value spec gaps: ownership-transfer/membership concurrency tests, full billing/webhook state-machine tests, OpenAPI generation/validation, generator smoke test, and real browser E2E flow evidence.
