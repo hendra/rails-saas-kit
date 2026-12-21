@@ -722,3 +722,41 @@ Base: `main` (initial commit 8673357)
 - Add request specs for storage-limit rejection at controller path and for billing usage display; consider API quota isolation (org A quota exhaustion does not affect org B).
 - Expand M4/M5 evidence (billing state transitions, plan downgrade behavior) and M10 TenantGuard matrix notes.
 - Refresh docs/release-readiness-report.md and docs/release-status.json evidence after verification.
+
+## Session update (2026-12-21, continuation 19 - quota evidence + full verify)
+
+### What was done
+- Resumed from `work/release-readiness` @ `b1e390f` (clean code state; only modified screenshots + local runtime dirs untracked). Confirmed DB reachable at 127.0.0.1:55432.
+- Closed continuation-18 next tasks:
+  - Added API quota tenant-isolation request spec: org A quota exhaustion does not block org B (`spec/requests/api_request_quota_spec.rb`).
+  - Added storage-quota controller-path request specs (UI create/update reject when attachment exceeds org storage limit) (`spec/requests/storage_quota_spec.rb`).
+  - Added billing usage display request spec (`spec/requests/billing_usage_spec.rb`).
+- Ran `make tenantguard-audit`: static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled findings only, as documented). Logs: `tmp/verify/tenantguard-audit.log`, `tmp/verify/tenantguard-db-audit.json`.
+- Ran full `make verify` (all mandatory gates) with PASS on every step. Evidence: `tmp/verify/verify-summary.txt` (started 2026-12-21T12:27:52Z, completed 2026-12-21T12:37:43Z).
+
+### Verification (this session)
+- Targeted new specs: `bundle exec rspec spec/requests/api_request_quota_spec.rb spec/requests/storage_quota_spec.rb spec/requests/billing_usage_spec.rb --format progress` => **5 examples, 0 failures**.
+- Non-system suite: `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **113 examples, 0 failures**.
+- `make tenantguard-audit` => **PASS** (0 high/critical; LOW RLS-not-enabled only).
+- `make verify` => **PASS** (db-up, db-prepare, lint, typecheck, test, test-integration, test-isolation, tenantguard-audit, test-e2e, build, docker-build, security, benchmark, docs-build, release-dry-run). Summary: `tmp/verify/verify-summary.txt`.
+- Full verify includes real-browser E2E (system specs), Brakeman, Bundler Audit, Gitleaks, Trivy fs+image, docker build, docs build, benchmark, release dry-run.
+
+### Remaining gaps (still not release-ready)
+- M1: OAuth adapter/test mocks + documented live setup; fuller account lifecycle edge cases and browser evidence breadth.
+- M2/M3: deeper race/concurrency evidence for membership/invitation flows; full audit coverage matrix.
+- M4/M5: complete billing state machine evidence (trial/grace/failed payment/end-of-period/invoice portal flows beyond baseline), Stripe test-mode verification evidence, storage/API metering breadth (API quota monthly counter enforced; no per-endpoint product analytics; no distributed rate-limit store tested), downgrade behavior evidence.
+- M6: job idempotency/retry/dead-job ops evidence depth, notification preference controls, file upload abuse controls beyond size/type/total storage, Action Cable tenant auth decision/tests.
+- M7: polished UI breadth and more verified screenshots (some regenerated this run).
+- M8: admin completeness/denial evidence breadth.
+- M9: OpenAPI validation depth against live responses (contract spec exists), generator clean-temp-app smoke, fuller client examples.
+- M10: broader TenantGuard evidence matrix (storage/exports/cache/jobs), RLS evaluation evidence (LOWs remain by design/undecided).
+- M11: threat model depth, observability (OTel/Prometheus/Grafana) evidence, fault drills beyond backup/restore.
+- M12: broader browser E2E matrix, benchmarks with documented numbers, clean-clone install proof.
+- M13: push this session's commits, confirm PR #1 CI green on final head, capture branch protection/release workflow evidence; no merge/tag/publish.
+- EX-002: local Ruby 4.0.8 (workspace) while Docker image uses patched ruby:4.0.10-slim.
+- EX-003: unfixed upstream Debian base-image CVEs remain in full Trivy image report; actionable gate passes.
+
+### Next task
+- Commit and push this session's test/doc/screenshot evidence to `work/release-readiness`.
+- Monitor PR #1 CI for the new head; fix any failures.
+- Continue highest-value spec gaps: billing state-machine evidence (failed payment/grace/trial-expiry transitions), OpenAPI validation depth/generator clean-temp-app smoke, and broader E2E matrix (ownership transfer UI, admin flows, file upload edge cases).

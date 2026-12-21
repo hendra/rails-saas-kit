@@ -1,14 +1,28 @@
 # Release Readiness Report
 
 - Version: `v0.1.0-rc.1`
-- Date: 2026-12-21 (continuation 18 storage/API quota enforcement + usage dashboard; baseline includes continuation 17/16/14)
+- Date: 2026-12-21 (continuation 19 quota evidence + full verify PASS; includes continuation 18/17/16/14 baselines)
 - Verdict: **NO-GO**
 
 ## Summary
 
-The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs. Continuation 17 added a real disposable-DB backup/restore drill script/evidence and an admin jobs denial/access request spec. Continuation 18 added cumulative org storage-limit enforcement on project file attachments, monthly tenant-scoped API request quota enforcement (transactional UsageRecord counter), billing usage dashboard, and request/model specs.
+The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs. Continuation 17 added a real disposable-DB backup/restore drill script/evidence and an admin jobs denial/access request spec. Continuation 18 added cumulative org storage-limit enforcement on project file attachments, monthly tenant-scoped API request quota enforcement (transactional UsageRecord counter), billing usage dashboard, and request/model specs. Continuation 19 added missing request-spec evidence (storage-quota controller path reject, billing usage display, API quota org-isolation) and ran full `make verify` PASS.
 
 This is **not** release-ready for `v0.1.0-rc.1` against the full spec: multiple M0-M13 requirements remain incomplete or lack end-to-end evidence.
+
+## Continuation 19 evidence (this session)
+
+Commands run (workspace Ruby 4.0.8 via rbenv; Postgres 16 at 127.0.0.1:55432):
+
+- `bundle exec rspec spec/requests/api_request_quota_spec.rb spec/requests/storage_quota_spec.rb spec/requests/billing_usage_spec.rb --format progress` => **PASS** (5 examples, 0 failures).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **PASS** (113 examples, 0 failures).
+- `make tenantguard-audit` => **PASS** (static audit 0 findings; DB audit 0 high/critical; LOW RLS-not-enabled findings only). Logs: `tmp/verify/tenantguard-audit.log`, `tmp/verify/tenantguard-db-audit.json`.
+- `make verify` => **PASS** (all steps: db-up, db-prepare, lint, typecheck, test, test-integration, test-isolation, tenantguard-audit, test-e2e, build, docker-build, security, benchmark, docs-build, release-dry-run). Evidence: `tmp/verify/verify-summary.txt` (started 2026-12-21T12:27:52Z, completed 2026-12-21T12:37:43Z).
+
+Artifacts/code:
+- `spec/requests/api_request_quota_spec.rb` (added org-isolation case: org A quota exhaustion does not block org B).
+- `spec/requests/storage_quota_spec.rb` (UI create/update reject when attachment exceeds org storage limit).
+- `spec/requests/billing_usage_spec.rb` (billing page shows usage/limits).
 
 ## Continuation 18 evidence (this session)
 
@@ -97,7 +111,7 @@ Prior verified evidence (recorded in docs/progress.md):
 - M2 Organizations/tenancy: in_progress (orgs/memberships/invitations/switching/ownership transfer present; race evidence exists but not exhaustive).
 - M3 Authorization/audit: in_progress (Pundit + audit events present; full matrix/coverage incomplete).
 - M4 Billing: in_progress (fake adapter/webhook baseline/idempotency present; full state-machine/provider end-to-end evidence incomplete).
-- M5 Entitlements/quotas: in_progress (plan limits + project quota/concurrency evidence present; cumulative org storage-limit validation added; monthly tenant-scoped API request quota counter/enforcement added; billing usage dashboard added; members/storage/API metering breadth and distributed rate-limit store still incomplete).
+- M5 Entitlements/quotas: in_progress (plan limits + project quota/concurrency evidence present; cumulative org storage-limit validation added (model + controller-path request specs); monthly tenant-scoped API request quota counter/enforcement added with org-isolation spec; billing usage dashboard added with request spec; members/storage/API metering breadth and distributed rate-limit store still incomplete).
 - M6 Jobs/notifications/files/realtime: in_progress (models/controllers present; delivery/retry/idempotency/file-upload/Cable evidence incomplete; per-file type/size validation exists and cumulative org storage limit now enforced).
 - M7 UI: in_progress (basic UI exists; polished flows/screenshots incomplete).
 - M8 Admin: in_progress (admin namespace exists; completeness/denial evidence incomplete).
