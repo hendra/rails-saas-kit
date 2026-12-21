@@ -813,3 +813,20 @@ Base: `main` (initial commit 8673357)
 
 ### CI confirmation (continuation 21)
 - Pushed `6fcbd80` to `work/release-readiness` (PR #1). GitHub Actions run 50808114453 completed **success** on exact head `6fcbd805ef1ac0fff0d4c4bb6461334094c9bae4` (8/8 checks green).
+
+## Session update (2026-12-21, continuation 22 - dirty tree cleanup)
+
+### Changes made
+- Confirmed working tree dirtiness was only untracked runtime placeholder dirs/files (`log/`, `storage/`, `tmp/`, `vendor/`) with missing tracked `.keep` markers; no app/source logic changes.
+- Removed empty `vendor/javascript` directory (untracked, unused).
+- Committed intended source placeholders: `log/.keep`, `storage/.keep`, `tmp/.keep`, `vendor/.keep` (commit `cc5d159`).
+- Pushed `work/release-readiness` to origin (PR #1 updated).
+
+### Verification
+- `git status --short --branch` => clean working tree on `work/release-readiness` at `cc5d159` (ahead 0 after push).
+- No code/tests changed in this session; previous full verify PASS remains `tmp/verify/verify-summary.txt` (2026-12-21T12:37:43Z) and previous PR CI was green on `6fcbd80` (run 50808114453).
+- CI for exact head `cc5d159` (PR #1, run 50810488930) was started; confirm final result before claiming green.
+
+### Remaining gaps / blockers
+- No failing mandatory code gates known. Residual risks remain for maintainer acceptance per `docs/release-status.json` (EX-001 optional/baseline scope, EX-002 local Ruby CVE, EX-003 unfixed upstream base-image CVEs).
+- No merge/tag/release/publish performed (no explicit maintainer authorization).
