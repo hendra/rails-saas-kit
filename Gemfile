@@ -46,7 +46,7 @@ gem "opentelemetry-instrumentation-all", "~> 0.74"
 gem "prometheus-client", "~> 4.2"
 
 # Billing SDK (used only by Stripe adapter; tests use fake adapter)
-gem "stripe", "~> 13.0"
+gem "stripe", "~> 22.0"
 
 gem "tzinfo-data", platforms: %i[windows jruby]
 
