@@ -22,7 +22,7 @@ gem "rqrcode", "~> 2.2"
 gem "pundit", "~> 2.4"
 
 # Pagination & rate limiting
-gem "pagy", "~> 9.3"
+gem "pagy", "~> 43.8"
 gem "rack-attack", "~> 6.7"
 
 # Storage
