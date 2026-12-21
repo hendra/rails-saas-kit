@@ -55,7 +55,7 @@ group :development, :test do
   gem "bundler-audit", require: false
   gem "brakeman", require: false
   gem "rubocop-rails-omakase", require: false
-  gem "rspec-rails", "~> 7.1"
+  gem "rspec-rails", "~> 8.1"
   gem "factory_bot_rails", "~> 6.4"
   gem "faker", "~> 3.5"
   # Pinned to verified Git tag (RubyGems package not available as of 2026-12-21).
