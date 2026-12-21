@@ -207,3 +207,56 @@ Base: `main` (initial commit 8673357)
 - Add request specs for session revocation/account lockout/email confirmation and membership/invitation concurrency edge cases.
 - Extend TenantGuard evidence matrix and negative fixture; document RLS decision/evidence.
 - Run/record security scans and refresh release-readiness report with actual evidence.
+
+## Session update (2026-12-21, continuation 5)
+
+### Changes made
+- Fixed real authorization bug in `ApplicationPolicy#same_org?`: it returned false for `Organization` records (checked `organization_id` only). This broke org-scoped policies like `OrganizationPolicy#show?/update?/billing?/transfer_ownership?`. Now handles `Organization` records by comparing `record.id` to current org id.
+- Added transactional ownership transfer flow (M2/M3 gap): `OrganizationsController#transfer_ownership` (owner-only, same-org, locked memberships), route `POST /organizations/:id/transfer_ownership`, policy `OrganizationPolicy#transfer_ownership?`, and "Make owner" button in memberships UI.
+- Scoped organization switch lookup to active memberships only (`current_user.organizations.joins(:memberships).where(memberships active)`).
+- Added request specs: `spec/requests/ownership_transfer_spec.rb` (owner transfer success, non-owner blocked, self-transfer rejected) and `spec/requests/auth_lifecycle_spec.rb` (confirmation valid/invalid token, lockout after max attempts + unlock token, unlock resend page).
+
+### Verification (this session)
+- Targeted new specs: 7 examples, 0 failures (`spec/requests/ownership_transfer_spec.rb`, `spec/requests/auth_lifecycle_spec.rb`).
+- Full RSpec suite: **65 examples, 0 failures** (`DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress`).
+- RuboCop: clean on changed Ruby files (`rubocop app/controllers/organizations_controller.rb app/policies/organization_policy.rb app/policies/application_policy.rb config/routes.rb spec/requests/ownership_transfer_spec.rb spec/requests/auth_lifecycle_spec.rb`).
+- TenantGuard audit: static 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled only) (`make tenantguard-audit`).
+
+### Remaining gaps (still not release-ready)
+- M1: session revocation controls/UI, OAuth adapter/mocks, broader account lifecycle edge cases.
+- M2/M3: invitation/membership concurrency/race evidence, full audit coverage for all sensitive actions, admin/system-admin audit completeness.
+- M4/M5: complete billing state machine evidence, Stripe/fake adapter end-to-end flows, quota reservation atomicity/concurrency tests, usage dashboard, enforcement across jobs.
+- M6: job classes/idempotency/retry tests, notification delivery/preferences, file upload authorization tests, Action Cable decision/tests.
+- M7: polished UI flows and verified screenshots.
+- M8: admin controls and denial tests.
+- M9: OpenAPI spec generated/validated, API pagination/errors/idempotency coverage, generators.
+- M10: full TenantGuard evidence matrix (controllers/API/jobs/storage/exports/cache), negative fixture, RLS evaluation evidence.
+- M11: threat model depth, real security scan evidence (Gitleaks/Trivy/container scans), observability, backup/restore drill, fault tests.
+- M12: full functional browser E2E against real services, benchmarks with documented numbers, docker e2e/source install/production image checks.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Devise/Rails 8.1 deprecation warnings from Devise internals remain (tracked; not app code).
+- Ruby 4.0.8 runtime CVE warning is environment-constrained (EX-002); deploy target must use patched Ruby.
+
+### Next task
+- Run feasible `make verify` gates (or full with Docker if stable) and capture logs under `tmp/verify/`.
+- Add session revocation/account-session management and more M1/M2 audit coverage.
+- Add concurrency/atomicity evidence for quotas/invitations/ownership transfer.
+- Add TenantGuard negative fixture and expand isolation matrix.
+- Run/record security scans and refresh release-readiness report with actual evidence.
+
+## Session update (2026-12-21, continuation 6)
+
+### Changes made
+- Removed stray debug comment from `OrganizationPolicy#transfer_ownership?`.
+- Verified uncommitted continuation-5 changes (ownership transfer flow, `same_org?` fix for Organization records, active-membership-scoped org switch, auth lifecycle specs).
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress` => **65 examples, 0 failures**.
+- `make lint` => **129 files inspected, no offenses**.
+- `make tenantguard-audit` => static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled findings only, expected defense-in-depth).
+
+### Next task
+- Commit verified ownership-transfer/auth-lifecycle fixes as a logical unit.
+- Add quota atomicity/concurrency and invitation/membership race specs.
+- Extend TenantGuard evidence matrix and negative fixture.
+- Run feasible `make verify` gates and capture logs under `tmp/verify/`.

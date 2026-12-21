@@ -25,7 +25,10 @@
             <% end %>
           </td>
           <td class="px-4 py-3 text-slate-600"><%= m.status %></td>
-          <td class="px-4 py-3 text-right">
+          <td class="px-4 py-3 text-right space-x-3">
+            <% if policy(@organization).transfer_ownership? && m.user_id != current_user.id && m.active? %>
+              <%= button_to "Make owner", transfer_ownership_organization_path(@organization, membership_id: m.id), method: :post, data: { turbo_confirm: "Transfer ownership to this member? You will become an admin." }, class: "text-sm text-amber-700 hover:underline" %>
+            <% end %>
             <%= button_to "Remove", organization_membership_path(@organization, m), method: :delete, data: { turbo_confirm: "Remove this member?" }, class: "text-sm text-rose-700 hover:underline" %>
           </td>
         </tr>

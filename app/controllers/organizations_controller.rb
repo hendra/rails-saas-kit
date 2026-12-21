@@ -41,7 +41,7 @@ class OrganizationsController < ApplicationController
   end
 
   def switch
-    @organization = current_user.organizations.find(params[:id])
+    @organization = current_user.organizations.joins(:memberships).where(memberships: { user_id: current_user.id, status: "active" }).find(params[:id])
     authorize @organization, :switch?
     switch_organization!(@organization)
     AuditEvent.record!(action: "organization.switched", organization: @organization, actor: current_user, resource: @organization)
@@ -52,6 +52,34 @@ class OrganizationsController < ApplicationController
     @organization = current_user.organizations.find(params[:id])
     authorize @organization, :show?
     render :suspended
+  end
+
+  def transfer_ownership
+    @organization = current_organization
+    unless @organization && @organization.id.to_s == params[:id].to_s
+      raise ActiveRecord::RecordNotFound
+    end
+    authorize @organization, :transfer_ownership?
+
+    target_membership = @organization.memberships.active.find(params.require(:membership_id))
+    actor_membership = @organization.memberships.active.lock.find_by!(user_id: current_user.id, role: "owner")
+
+    if target_membership.id == actor_membership.id
+      redirect_to organization_memberships_path(@organization), alert: "You are already the owner." and return
+    end
+
+    Membership.transaction do
+      @organization.memberships.active.lock.where(id: [ actor_membership.id, target_membership.id ]).order(:id).to_a
+      target_membership.update!(role: "owner")
+      actor_membership.update!(role: "admin")
+      AuditEvent.record!(action: "organization.ownership_transferred", organization: @organization, actor: current_user, resource: @organization,
+        metadata: { from_user_id: current_user.id, to_user_id: target_membership.user_id, to_membership_id: target_membership.id })
+    end
+
+    redirect_to organization_memberships_path(@organization), notice: "Ownership transferred."
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
+    message = e.is_a?(ActiveRecord::RecordInvalid) ? e.record.errors.full_messages.to_sentence : "Could not transfer ownership."
+    redirect_to organization_memberships_path(@organization), alert: message
   end
 
   private

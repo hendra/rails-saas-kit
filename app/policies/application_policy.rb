@@ -19,8 +19,15 @@ class ApplicationPolicy
   def destroy? = false
 
   def same_org?
-    return false unless organization && record.respond_to?(:organization_id)
-    record.organization_id == organization.id
+    return false unless organization
+
+    if record.is_a?(Organization)
+      record.id == organization.id
+    elsif record.respond_to?(:organization_id)
+      record.organization_id == organization.id
+    else
+      false
+    end
   end
 
   def active_member?

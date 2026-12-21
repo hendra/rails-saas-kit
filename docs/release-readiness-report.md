@@ -2,21 +2,27 @@
 
 Version: `v0.1.0-rc.1`
 Verdict: **NO-GO**
-Date: 2026-12-21 (updated continuation 4)
+Date: 2026-12-21 (updated continuation 5)
 
 ## Summary
-A working Rails SaaS Kit foundation exists on `work/release-readiness`. Core tenancy/auth/billing/API/admin primitives exist with baseline tests and TenantGuard integration. Continuation 4 hardened MFA session handling (prevents half-authenticated session), invitation acceptance (suspended-org/seat-limit guard), membership role management (self-action and owner-role escalation guards), and sensitive account reauthentication. New request specs cover membership protection and account security/MFA/password-reset flows. The full M0-M13 scope is not complete and `make verify` has not been executed end-to-end in this session.
+A working Rails SaaS Kit foundation exists on `work/release-readiness`. Core tenancy/auth/billing/API/admin primitives exist with baseline tests and TenantGuard integration. Continuation 5 fixed a real org-policy authorization bug (`ApplicationPolicy#same_org?` did not match `Organization` records), added a transactional owner-only ownership transfer flow (route/policy/controller/UI), scoped org switching to active memberships, and added request specs for ownership transfer and auth lifecycle (confirmation/lockout/unlock). Full M0-M13 scope is not complete and `make verify` has not been executed end-to-end in this session.
+
+## Evidence (continuation 5, 2026-12-21)
+- RSpec full suite: **65 examples, 0 failures** (`DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress`).
+- New request specs (7 examples, 0 failures): `spec/requests/ownership_transfer_spec.rb`, `spec/requests/auth_lifecycle_spec.rb`.
+- RuboCop: clean on changed Ruby files.
+- TenantGuard audit: static 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled only) (`make tenantguard-audit`).
+- Bug fix verified by tests/debug: org-scoped policies now authorize Organization records correctly; ownership transfer promotes target, demotes actor, records audit event.
 
 ## Evidence (continuation 4, 2026-12-21)
-- RSpec full suite: **58 examples, 0 failures** (`DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress`).
-- New request specs (13 examples, 0 failures): `spec/requests/memberships_spec.rb`, `spec/requests/account_security_spec.rb`.
-- RuboCop: **127 files inspected, no offenses** (`make lint`).
-- Fixes verified by tests/code: MFA challenge signs out Warden session before redirect; invitation accept blocks suspended org; admin cannot promote to owner or modify owner; self role/removal blocked; recovery-code regeneration and deletion request require current password.
+- RSpec full suite: 58 examples, 0 failures.
+- New request specs: `spec/requests/memberships_spec.rb`, `spec/requests/account_security_spec.rb`.
+- Fixes: MFA challenge signs out Warden session before redirect; invitation accept blocks suspended org; admin cannot promote to owner or modify owner; self role/removal blocked; recovery-code regeneration and deletion request require current password.
 
 ## Evidence (continuation 3, 2026-12-21)
 - RSpec full suite: 45 examples, 0 failures.
-- New request specs (18 examples, 0 failures): `spec/requests/invitations_spec.rb`, `spec/requests/admin_boundary_spec.rb`, `spec/requests/quota_spec.rb`, `spec/requests/organization_switching_spec.rb`.
-- Bug fixes verified by tests: API quota limit returns `project_limit_reached`; org switch allows active member target org and blocks non-member org.
+- New request specs: `spec/requests/invitations_spec.rb`, `spec/requests/admin_boundary_spec.rb`, `spec/requests/quota_spec.rb`, `spec/requests/organization_switching_spec.rb`.
+- Bug fixes: API quota limit returns `project_limit_reached`; org switch allows active member target org and blocks non-member org.
 
 ## Evidence (continuation 2, 2026-12-21)
 - RSpec full suite: 27 examples, 0 failures (before continuation 3 additions).

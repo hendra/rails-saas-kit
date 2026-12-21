@@ -4,6 +4,7 @@ class OrganizationPolicy < ApplicationPolicy
   def create? = user.present?
   def update? = manage? && same_org?
   def switch? = user.present? && user.memberships.active.exists?(organization_id: record.id)
+  def transfer_ownership? = active_member? && ctx.owner? && same_org?
   def billing? = active_member? && ctx.owner? && same_org?
   def suspend? = ctx.system_admin?
 

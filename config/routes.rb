@@ -34,6 +34,7 @@ Rails.application.routes.draw do
   resources :organizations, only: [ :index, :new, :create, :show ] do
     post :switch, on: :member
     get :suspended, on: :member
+    post :transfer_ownership, on: :member
     resources :memberships, only: [ :index, :update, :destroy ]
     resources :invitations, only: [ :index, :create, :destroy ]
     resource :billing, only: [ :show, :update ] do
