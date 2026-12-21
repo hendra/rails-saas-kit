@@ -53,11 +53,13 @@ RSpec.describe "Full SaaS browser flow", type: :system do
     fill_in "Email", with: email
     fill_in "Password", with: password
     click_button "Sign in"
+    expect(page).to have_no_current_path(new_user_session_path, wait: 10)
   end
 
   def browser_sign_out
     expect(page).to have_button("Sign out")
     click_button "Sign out"
+    expect(page).to have_no_button("Sign out", wait: 10)
     expect(page).to have_content("Signed out").or have_content("Sign in")
   end
 
