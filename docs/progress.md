@@ -659,3 +659,28 @@ Base: `main` (initial commit 8673357)
 ### Next task
 - Commit/push notification wiring changes; confirm PR #1 CI green on new head.
 - Continue M6/M11 gaps: job dead-job visibility evidence, backup/restore/fault drill scripts+evidence, observability proof (structured logs/metrics/OTel), and fuller browser E2E matrix.
+
+## Session update (2026-12-21, continuation 17 - backup/restore drill + admin jobs evidence)
+
+### What was done
+- Resumed from clean pushed state (`work/release-readiness` @ `f3de8b4`, PR #1 open, CI run 50796025472 all 8 checks green on final commit).
+- Added M11 backup/restore drill: `scripts/backup_restore_drill.sh` + `make backup-restore-drill` target. Drill dumps disposable local dev DB (`rails_saas_kit_development`) as plain SQL, restores into temporary `rails_saas_kit_restore_drill`, compares representative table row counts (organizations/users/memberships/projects/tasks/audit_events/subscriptions/api_keys/notifications), verifies restored PK/FK constraint count, then drops temp DB.
+- Added M8 admin evidence: `spec/requests/admin_jobs_spec.rb` (non-system-admin denied with redirect+alert; system admin can view jobs page).
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit make backup-restore-drill` => **PASS** (dump 78992 bytes; all compared table counts matched source==restored; restored_constraints=107; temp DB dropped). Evidence: `tmp/verify/backup-restore.log`.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/requests/admin_jobs_spec.rb --format doc` => **2 examples, 0 failures**.
+- `make lint` => **157 files inspected, no offenses**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **104 examples, 0 failures**.
+
+### Gaps / blockers (still not release-ready)
+- M1-M12: spec gaps remain (OAuth adapter/mocks, full MFA/account lifecycle browser evidence depth, full billing state-machine/provider evidence, quota metering for members/storage/API+usage dashboard, job dead-job/retry ops evidence beyond admin view, real file upload direct-upload/signed-URL/Cable evidence, polished UI breadth/screenshots, admin completeness, OpenAPI validation depth/generator clean-temp-app smoke, full TenantGuard matrix/RLS evaluation, observability/OTel/metrics verification, backup-restore drill added but broader fault drills/restore-from-prod-like artifact policy still limited, full browser E2E matrix, benchmark depth + clean-clone install proof, docker e2e against disposable stack).
+- M13: PR #1 open and CI-green on f3de8b4; this session adds local changes not yet committed/pushed; no merge/tag/release/publish; branch protection/release metadata evidence not fully captured.
+- EX-002: local Ruby 4.0.8 (workspace) while Docker image uses patched ruby:4.0.10-slim.
+- EX-003: unfixed upstream Debian base-image CVEs remain in full Trivy image report; actionable gate passes.
+- Untracked local artifacts present (log/, scripts/autonomous-rails-saas-kit.sh, scripts/rails-saas-kit-prompt.md, storage/, tmp/, vendor/) and 4 modified screenshot binaries from local run - intentionally not committed.
+
+### Next task
+- Commit this session's verified changes (backup/restore drill + admin jobs spec + Makefile target + progress/report updates).
+- Push and confirm PR #1 CI green on new head.
+- Continue highest-value gaps: usage/quota metering coverage (members/API requests/storage), OpenAPI/generator smoke depth, job retry/dead-job admin actions evidence, and broader E2E/browser evidence.

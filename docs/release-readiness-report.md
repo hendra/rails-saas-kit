@@ -1,14 +1,28 @@
 # Release Readiness Report
 
 - Version: `v0.1.0-rc.1`
-- Date: 2026-12-21 (continuation 16 notification wiring; baseline includes continuation 14 E2E evidence)
+- Date: 2026-12-21 (continuation 17 backup/restore drill + admin jobs evidence; baseline includes continuation 16/14)
 - Verdict: **NO-GO**
 
 ## Summary
 
-The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs.
+The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs. Continuation 17 added a real disposable-DB backup/restore drill script/evidence and an admin jobs denial/access request spec.
 
 This is **not** release-ready for `v0.1.0-rc.1` against the full spec: multiple M0-M13 requirements remain incomplete or lack end-to-end evidence.
+
+## Continuation 17 evidence (this session)
+
+Commands run (workspace Ruby 4.0.8 via rbenv; Postgres 16 at 127.0.0.1:55432):
+
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit make backup-restore-drill` => **PASS** (dump 78992 bytes; table counts matched source==restored for organizations/users/memberships/projects/tasks/audit_events/subscriptions/api_keys/notifications; restored_constraints=107; temp restore DB dropped). Evidence: `tmp/verify/backup-restore.log`.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/requests/admin_jobs_spec.rb --format doc` => **PASS** (2 examples, 0 failures).
+- `make lint` => **PASS** (157 files inspected, no offenses).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **PASS** (104 examples, 0 failures).
+
+Artifacts/code:
+- `scripts/backup_restore_drill.sh` (disposable DB backup/restore integrity drill).
+- `Makefile` (`backup-restore-drill` target).
+- `spec/requests/admin_jobs_spec.rb`.
 
 ## Continuation 16 evidence (this session)
 

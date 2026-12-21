@@ -13,7 +13,7 @@ COMPOSE := docker compose
 LOG_DIR := tmp/verify
 TIMEOUT ?= 600
 
-.PHONY: help setup lint typecheck test test-integration test-isolation tenantguard-audit test-e2e security benchmark build docker-build docs-build release-dry-run verify db-up db-down db-prepare clean
+.PHONY: help setup lint typecheck test test-integration test-isolation tenantguard-audit test-e2e security benchmark build docker-build docs-build release-dry-run backup-restore-drill verify db-up db-down db-prepare clean
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## ' Makefile | sed 's/:.*## /: /'
@@ -91,6 +91,9 @@ docs-build: ## Build docs (Astro Starlight) if present
 
 release-dry-run: ## Validate release packaging steps without publishing
 	./scripts/release_dry_run.sh
+
+backup-restore-drill: ## Run disposable DB backup/restore integrity drill
+	./scripts/backup_restore_drill.sh
 
 verify: ## Run all mandatory gates
 	mkdir -p $(LOG_DIR)
