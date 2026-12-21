@@ -38,10 +38,10 @@
     },
     {
       "id": "EX-003",
-      "description": "Trivy image full scan (tmp/verify/trivy-image-full.log) reports unfixed HIGH/CRITICAL Debian base-image OS package CVEs (including util-linux/curl/gnupg/dpkg/libxml2 etc.) with no fixed versions available at scan time. The security gate fails on fixable HIGH/CRITICAL (--ignore-unfixed) and passes; full report is preserved for triage. FS scan is clean; Gitleaks clean; Bundler Audit clean.",
-      "impact": "Production image inherits unfixed upstream OS CVEs; no app-code fix available. Gate is actionable-finding based, not a claim of zero CVEs.",
-      "evidence": "tmp/verify/trivy-image-full.log, tmp/verify/trivy-image.log, tmp/verify/trivy-fs.log, scripts/security_scan.sh",
-      "mitigation": "Rebuild on patched base images when Debian fixes are published; monitor CVEs; keep --ignore-unfixed gate plus full-report artifact for transparency.",
+      "description": "Trivy image full scan (tmp/verify/trivy-image-full.log) reports 113 unfixed HIGH/CRITICAL findings across 50 unique CVEs in Debian base-image packages (including libxml2 CRITICAL CVE-2026-6653 DoS, util-linux, curl, gnupg/dirmngr, dpkg, imagemagick, libexpat1, libsqlite3, libtiff, libopenexr, libx11, perl, systemd libs) with no fixed versions available at scan time. Actionable gate (--ignore-unfixed HIGH/CRITICAL) passes; full unfiltered report preserved. FS scan clean; Gitleaks clean; Bundler Audit clean.",
+      "impact": "Production image inherits unfixed upstream OS/library CVEs; no app-code fix available. Runtime exposure is reduced by non-root container/minimal surface but not proven absent (notably libxml2 is in XML parsing stack). Not production-ready.",
+      "evidence": "tmp/verify/trivy-image-full.log (113 HIGH/CRITICAL, 50 unique CVEs), tmp/verify/trivy-image.log (actionable gate), tmp/verify/trivy-fs.log, scripts/security_scan.sh, docs/security/threat-model.md (EX-003 section).",
+      "mitigation": "Rebuild on patched Debian/ruby base images when fixes are published; monitor CVEs; keep --ignore-unfixed CI gate plus full-report artifact; maintain non-root/minimal-runtime controls; do not claim production readiness.",
       "owner": "maintainer",
       "review_by": "2026-12-28"
     }
