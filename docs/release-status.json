@@ -21,8 +21,8 @@
     {
       "id": "EX-001",
       "description": "End-to-end feature coverage is incomplete across M0-M13; core tenant-safe scaffold, auth, org/membership, billing baseline, API keys, TenantGuard integration, and CI/docs exist, but full spec scope (complete MFA lifecycle UX, full billing state machine evidence, full quota metering/storage/API usage, jobs/notifications/file uploads/Cable completeness, polished UI/screenshots, admin completeness, OpenAPI validation against live responses, generator compile smoke, full E2E matrix, benchmarks depth, restore/fault drills) is not complete.",
-      "impact": "Product is not release-ready for v0.1.0-rc.1 as a fully verified starter per spec.",
-      "evidence": "docs/progress.md, docs/release-readiness-report.md, tmp/verify/*",
+      "impact": "Product is not release-ready for v0.1.0-rc.1 as a fully verified starter per spec; core gates pass but required feature/evidence gaps remain.",
+      "evidence": "docs/progress.md, docs/release-readiness-report.md, tmp/verify/verify-summary.txt, PR #1 CI run 50782920092 (all 8 checks pass on 58f7e7d)",
       "mitigation": "Continue milestone-by-milestone implementation and verification in subsequent sessions.",
       "owner": "maintainer",
       "review_by": "2026-12-28"
@@ -31,7 +31,7 @@
       "id": "EX-002",
       "description": "Local workspace/runtime is Ruby 4.0.8 (rbenv-pinned) while Brakeman reports CVE-2026-132825 for Ruby 4.0.8 (upgrade to >=4.0.10). Production Docker image is pinned to ruby:4.0.10-slim (patched) and Gemfile.lock/.ruby-version remain 4.0.8 for local env compatibility.",
       "impact": "Local dev/runtime may run on unpatched Ruby; production image uses patched Ruby 4.0.10.",
-      "evidence": "Dockerfile ARG RUBY_VERSION=4.0.10, .ruby-version, config/brakeman.ignore, tmp/verify/brakeman.txt",
+      "evidence": "Dockerfile ARG RUBY_VERSION=4.0.10, .ruby-version (4.0.8 local), config/brakeman.ignore, tmp/verify/brakeman.txt",
       "mitigation": "Upgrade local/runtime Ruby to >=4.0.10 and align .ruby-version/Gemfile.lock; remove Brakeman ignore after upgrade.",
       "owner": "maintainer",
       "review_by": "2026-12-28"

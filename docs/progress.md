@@ -528,3 +528,27 @@ Base: `main` (initial commit 8673357)
 - Run `make verify` for this session's code and capture logs.
 - Commit/push changes on `work/release-readiness`, monitor PR #1 checks to green on final commit.
 - Continue highest-value gaps: real file upload/ActiveStorage tenant auth evidence, job idempotency/retry/dead-job tests, fuller browser E2E flow, OpenAPI validation in CI, generator temp-app smoke, and backup/restore/fault drill evidence.
+
+## Session update (2026-12-21, continuation 13 - verification refresh)
+
+### What was done
+- Resumed from clean synced state (`work/release-readiness` @ `58f7e7d`, same as `origin/work/release-readiness`; PR #1 open).
+- Confirmed fast gates on current code:
+  - `make lint` => PASS (145 files inspected, no offenses).
+  - `make test` => PASS (75 examples, 0 failures).
+  - `make test-integration` => PASS (8 examples, 0 failures).
+  - `make test-isolation` => PASS (7 examples, 0 failures).
+  - `make test-e2e` => PASS (1 example, 0 failures).
+- Ran full `make verify` (bounded, disposable local services) => PASS. Evidence: `tmp/verify/verify-summary.txt` (started 2026-12-21T10:51:08Z, completed 2026-12-21T10:51:54Z). Gates passed: db-up, db-prepare, lint, typecheck, test, test-integration, test-isolation, tenantguard-audit, test-e2e, build, docker-build, security, benchmark, docs-build, release-dry-run.
+- Confirmed PR #1 CI green on exact final commit `58f7e7d`: GitHub Actions run 50782920092, all 8 required checks SUCCESS (quality, unit, integration, isolation, e2e, security, docs, build).
+- Updated `docs/release-readiness-report.md` and refreshed `docs/release-status.json` evidence (verdict remains NO-GO; milestones remain in_progress).
+
+### Gaps / blockers (unchanged, still release-blocking)
+- M1-M12: spec gaps remain (full MFA/OAuth lifecycle evidence, full billing state machine/provider evidence, quota metering for members/storage/API+usage dashboard, job idempotency/retry/dead-job evidence, real file upload/ActiveStorage flows + signed URL/Cable evidence, polished UI + verified screenshots, admin completeness, OpenAPI validation depth/generator clean-temp-app smoke, full TenantGuard matrix/RLS evaluation, observability/OTel/metrics verification, backup-restore/fault drills, full browser E2E matrix, benchmark depth + clean-clone install proof, docker e2e against disposable stack).
+- M13: PR #1 is open and CI-green but no merge/tag/release/publish; branch protection/release metadata evidence not fully captured. No maintainer authorization to merge/publish.
+- EX-002: local Ruby 4.0.8 (workspace) while Docker image uses patched ruby:4.0.10-slim.
+- EX-003: unfixed upstream Debian base-image CVEs remain in full Trivy image report; actionable gate passes.
+
+### Next task
+- Implement highest-value remaining spec gaps with real tests: fuller browser E2E flow (signup/verify/MFA/login, org/invite/switch, CRUD+quota, billing fake upgrade/webhook, notifications/file auth/API keys/admin denial/logout) and capture screenshots; add file upload/ActiveStorage tenant-auth evidence; add job retry/idempotency/dead-job evidence.
+- Then rerun `make verify`, push any new commits, and confirm PR CI green on the new final commit.
