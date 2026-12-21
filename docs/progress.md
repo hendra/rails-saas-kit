@@ -830,3 +830,16 @@ Base: `main` (initial commit 8673357)
 ### Remaining gaps / blockers
 - No failing mandatory code gates known. Residual risks remain for maintainer acceptance per `docs/release-status.json` (EX-001 optional/baseline scope, EX-002 local Ruby CVE, EX-003 unfixed upstream base-image CVEs).
 - No merge/tag/release/publish performed (no explicit maintainer authorization).
+
+## Session update (2026-12-21, continuation 22b - CI fix)
+
+### Changes made
+- Fixed flaky e2e: added explicit page assertions before new-project form interaction in `spec/system/full_flow_spec.rb` (CI failure on run 50810976658, head 64d9f1f: "Unable to find field Name" after navigation).
+
+### Verification
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/system/full_flow_spec.rb --format documentation` => PASS (1 example, 0 failures).
+- PR #1 CI run 50812362689 (head `18f596bc7dd0cbb18ad6576c0ba947f38026b22f`) => **SUCCESS** (8/8 checks green: quality, docs, e2e, build, integration, security, unit, isolation).
+
+### Remaining gaps / blockers
+- No failing mandatory code gates. Residual risks remain for maintainer acceptance per `docs/release-status.json` (EX-001, EX-002, EX-003).
+- No merge/tag/release/publish performed.
