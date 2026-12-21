@@ -477,3 +477,24 @@ Base: `main` (initial commit 8673357)
 - Add file upload/Active Storage tenant-scoped authorization evidence and job idempotency/retry tests.
 - Expand billing/quota evidence (state transitions, duplicate/out-of-order webhooks already partly covered; add more).
 - Update README/docs with exact verified commands and limitations; refresh release-readiness report after full verify.
+## Session update (2026-12-21, continuation 11)
+
+### Changes made
+- Fixed CI security blocker (GitHub Actions run 50779550854, security job failed): Trivy filesystem scan was flagging HIGH findings inside `vendor/bundle` gem fixtures/lockfiles (capybara test key.pem, vendored gem Gemfile.lock rexml/concurrent-ruby). Updated `.github/workflows/ci.yml` Trivy FS step to skip `vendor,docs-site/node_modules,docs-site/dist,docs-site/.astro,tmp,log,storage` (root Gemfile.lock and source still scanned) and added `scanners: vuln,secret,misconfig`.
+- Updated `scripts/security_scan.sh` with the same skip-dirs for local/verify Trivy FS scans.
+- Added Trivy image scan step to CI `build` job (after docker build) with `--ignore-unfixed` HIGH/CRITICAL gate, matching local security script behavior; full actionable image scan still preserved by local script.
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress` => **86 examples, 0 failures**.
+- `make lint` => **141 files inspected, no offenses**.
+- PR #1 checks inspected (`gh pr checks 1`): quality/unit/integration/isolation/e2e/docs pass; security failed due to vendor-bundle Trivy scan; build was pending at inspection time.
+
+### Remaining gaps (still not release-ready)
+- M13: PR #1 exists but latest CI run had security failure (fixed in this commit, needs push + green rerun). Branch protection/release workflow evidence/default-branch protection not confirmed. Release metadata/topics/homepage not verified.
+- M1-M12: gaps remain as documented in `docs/release-readiness-report.md` / EX-001 (full E2E matrix/screenshots, OpenAPI validation against live responses, generator compile smoke, quota/storage/API metering completeness, file upload/Cable evidence, observability/backup-restore/fault drills depth, clean-clone install proof).
+- EX-002: local Ruby 4.0.8 (patched Ruby required for deploy; Docker uses 4.0.10).
+- EX-003: unfixed upstream Debian base-image CVEs in Trivy full image report.
+
+### Next task
+- Push this fix, monitor PR #1 checks to green on final commit.
+- Address next highest-value spec gaps: confirm OpenAPI spec exists/validates against real responses, confirm generators compile in clean temp app, capture missing E2E/screenshots evidence, and update release-readiness report/status with actual evidence.

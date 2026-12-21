@@ -21,10 +21,12 @@ else
 fi
 
 echo "== Trivy filesystem scan =="
+# Skip vendored gems / caches / generated artifacts; root Gemfile.lock and source are still scanned.
+TRIVY_SKIP_DIRS="vendor,docs-site/node_modules,docs-site/dist,docs-site/.astro,tmp,log,storage"
 if command -v trivy >/dev/null 2>&1; then
-  trivy fs --severity HIGH,CRITICAL --exit-code 1 --no-progress --scanners vuln,secret,misconfig . 2>&1 | tee "$LOG_DIR/trivy-fs.log"
+  trivy fs --severity HIGH,CRITICAL --exit-code 1 --no-progress --scanners vuln,secret,misconfig --skip-dirs "$TRIVY_SKIP_DIRS" . 2>&1 | tee "$LOG_DIR/trivy-fs.log"
 else
-  docker run --rm -v "$(pwd):/repo" -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.61.1 fs --severity HIGH,CRITICAL --exit-code 1 --no-progress --scanners vuln,secret,misconfig /repo 2>&1 | tee "$LOG_DIR/trivy-fs.log"
+  docker run --rm -v "$(pwd):/repo" -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.61.1 fs --severity HIGH,CRITICAL --exit-code 1 --no-progress --scanners vuln,secret,misconfig --skip-dirs "$TRIVY_SKIP_DIRS" /repo 2>&1 | tee "$LOG_DIR/trivy-fs.log"
 fi
 
 echo "== Trivy image scan =="

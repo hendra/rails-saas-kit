@@ -183,6 +183,8 @@ jobs:
           scan-type: fs
           scan-ref: .
           severity: HIGH,CRITICAL
+          scanners: vuln,secret,misconfig
+          skip-dirs: vendor,docs-site/node_modules,docs-site/dist,docs-site/.astro,tmp,log,storage
           exit-code: '1'
 
   docs:
@@ -224,3 +226,11 @@ jobs:
         run: make build
       - name: Docker build
         run: make docker-build
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: rails-saas-kit:verify
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
