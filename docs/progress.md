@@ -552,3 +552,38 @@ Base: `main` (initial commit 8673357)
 ### Next task
 - Implement highest-value remaining spec gaps with real tests: fuller browser E2E flow (signup/verify/MFA/login, org/invite/switch, CRUD+quota, billing fake upgrade/webhook, notifications/file auth/API keys/admin denial/logout) and capture screenshots; add file upload/ActiveStorage tenant-auth evidence; add job retry/idempotency/dead-job evidence.
 - Then rerun `make verify`, push any new commits, and confirm PR CI green on the new final commit.
+
+## Session update (2026-12-21, continuation 14 - browser E2E + file auth)
+
+### Changes made
+- Fixed system test browser harness (`spec/support/capybara.rb`): real headless Chrome (Selenium) by default, `SYSTEM_TEST_DRIVER=rack_test` override; added resilient reset workaround for Capybara/Chrome CDP `invalid argument: * is not a valid URL` reset error.
+- Added comprehensive browser E2E system spec (`spec/system/full_flow_spec.rb`) covering required flow: signup + email verification, MFA setup + MFA login challenge, organization creation, invitation + acceptance, two organizations + role denial, project CRUD, quota limit, fake billing checkout + signed webhook, notifications, file upload/download authorization + cross-tenant file URL denial, API key create/revoke (rotation), admin denial, logout. Captures verified screenshots.
+- Added tenant-authorized project file download/delete controller (`app/controllers/project_files_controller.rb`) and route (`/projects/:project_id/files/:id`); project show links use authorized endpoint.
+- Hardened Active Storage: `config.active_storage.draw_routes = false` (no public ActiveStorage routes); downloads served only through tenant-scoped controller.
+- Added project attachment upload UI/validation (`files` input, max 10MB, allowed content types) in model/form/show.
+- Fixed MFA confirm/regenerate forms to submit with `data-turbo=false` (controller renders HTML; Turbo stream submission caused no navigation).
+- Added fixture `spec/fixtures/files/sample.txt` and captured screenshots in `docs/screenshots/`.
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/system/full_flow_spec.rb --format documentation` => **1 example, 0 failures** (real headless Chrome).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/system --format documentation` => **2 examples, 0 failures** (includes smoke spec on real browser).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/integration/**/*_spec.rb,spec/isolation/**/*_spec.rb,spec/system/**/*_spec.rb" --format progress` => **75 examples, 0 failures**.
+- `bundle exec rubocop` => **147 files inspected, no offenses**.
+
+### Remaining gaps (still not release-ready)
+- M1: session revocation UI/controls evidence beyond request specs, OAuth adapter/mocks, lockout/confirm browser evidence can be expanded.
+- M2/M3: ownership transfer UI evidence, more membership/invitation concurrency edge coverage, full audit coverage matrix.
+- M4/M5: complete billing state machine evidence (Stripe adapter test-mode/live-not-run), quota reservation atomicity across all resources, usage dashboard/meters, enforcement across jobs/API/storage.
+- M6: job classes/idempotency/retry tests, notification delivery/preferences, file upload direct-upload/signed-URL limits, Action Cable decision/tests.
+- M7: polished UI flows and more screenshots; full accessibility pass.
+- M8: admin controls completeness/denial tests.
+- M9: OpenAPI validation depth, generator clean-temp-app compile smoke, outbound webhook implementation/evidence.
+- M10: full TenantGuard evidence matrix (controllers/API/jobs/storage/exports/cache), RLS evaluation evidence.
+- M11: threat model depth, Gitleaks/Trivy/container scans full evidence refresh, observability/backup-restore/fault drills.
+- M12: full E2E matrix breadth, benchmark numbers with documented hardware/commands, docker e2e/source install/production image checks, clean-clone proof.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report refresh.
+
+### Next task
+- Run `make test-integration && make test-isolation && make tenantguard-audit` and then feasible `make verify` gates; capture logs.
+- Expand E2E/browser coverage for ownership transfer, session revocation, and file upload denial cases where safe.
+- Refresh `docs/release-readiness-report.md` and `docs/release-status.json` with this session's evidence.

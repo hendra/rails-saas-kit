@@ -49,6 +49,7 @@ Rails.application.routes.draw do
 
   resources :projects do
     resources :tasks
+    resources :files, only: [ :show, :destroy ], controller: "project_files"
   end
 
   resources :notifications, only: [ :index ] do

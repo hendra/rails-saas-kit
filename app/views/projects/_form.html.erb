@@ -19,6 +19,11 @@
     <%= f.label :status, class: "block text-sm font-medium text-slate-700" %>
     <%= f.select :status, [["Active", "active"], ["Archived", "archived"]], {}, class: "mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm" %>
   </div>
+  <div>
+    <%= f.label :files, "Attachments", class: "block text-sm font-medium text-slate-700" %>
+    <%= f.file_field :files, multiple: true, class: "mt-1 block w-full text-sm text-slate-700" %>
+    <p class="mt-1 text-xs text-slate-500">Allowed: PNG, JPG, GIF, PDF, TXT, CSV. Max 10MB each.</p>
+  </div>
   <div class="flex gap-2">
     <%= f.submit class: "rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700" %>
     <%= link_to "Cancel", projects_path, class: "rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50" %>

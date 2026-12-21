@@ -20,9 +20,9 @@
   "exceptions": [
     {
       "id": "EX-001",
-      "description": "End-to-end feature coverage is incomplete across M0-M13; core tenant-safe scaffold, auth, org/membership, billing baseline, API keys, TenantGuard integration, and CI/docs exist, but full spec scope (complete MFA lifecycle UX, full billing state machine evidence, full quota metering/storage/API usage, jobs/notifications/file uploads/Cable completeness, polished UI/screenshots, admin completeness, OpenAPI validation against live responses, generator compile smoke, full E2E matrix, benchmarks depth, restore/fault drills) is not complete.",
+      "description": "End-to-end feature coverage is incomplete across M0-M13; core tenant-safe scaffold, auth, org/membership, billing baseline, API keys, TenantGuard integration, CI/docs, real-browser E2E flow, and tenant-authorized file downloads exist, but full spec scope (complete MFA lifecycle UX, full billing state machine evidence, full quota metering/storage/API usage, jobs/notifications/file uploads/Cable completeness, polished UI breadth, admin completeness, OpenAPI validation against live responses, generator compile smoke, full E2E matrix breadth, benchmarks depth, restore/fault drills) is not complete.",
       "impact": "Product is not release-ready for v0.1.0-rc.1 as a fully verified starter per spec; core gates pass but required feature/evidence gaps remain.",
-      "evidence": "docs/progress.md, docs/release-readiness-report.md, tmp/verify/verify-summary.txt, PR #1 CI run 50782920092 (all 8 checks pass on 58f7e7d)",
+      "evidence": "docs/progress.md, docs/release-readiness-report.md, tmp/verify/verify-summary.txt, PR #1 CI run 50782920092 (all 8 checks pass on 58f7e7d), continuation 14 local evidence: spec/system/full_flow_spec.rb (1 example, 0 failures, real headless Chrome), spec/system smoke+full (2 examples, 0 failures), unit/request suite (75 examples, 0 failures), rubocop 147 files clean, docs/screenshots/*",
       "mitigation": "Continue milestone-by-milestone implementation and verification in subsequent sessions.",
       "owner": "maintainer",
       "review_by": "2026-12-28"

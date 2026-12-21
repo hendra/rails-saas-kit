@@ -1,14 +1,28 @@
 # Release Readiness Report
 
 - Version: `v0.1.0-rc.1`
-- Date: 2026-12-21 (continuation 13 verification refresh)
+- Date: 2026-12-21 (continuation 14 browser E2E + file auth)
 - Verdict: **NO-GO**
 
 ## Summary
 
-The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. This session resumed from actual state, confirmed current-commit gates are green, and refreshed evidence.
+The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. This session added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening.
 
 This is **not** release-ready for `v0.1.0-rc.1` against the full spec: multiple M0-M13 requirements remain incomplete or lack end-to-end evidence.
+
+## Continuation 14 evidence (this session)
+
+Commands run (workspace Ruby 4.0.8 via rbenv; Postgres 16 at 127.0.0.1:55432; Google Chrome available):
+
+- `bundle exec rspec spec/system/full_flow_spec.rb --format documentation` => **PASS** (1 example, 0 failures, real headless Chrome). Covers signup+email verification, MFA setup/login challenge, org creation, invitation+acceptance, two orgs + role denial, project CRUD, quota limit, fake billing checkout + signed webhook, notifications, file upload/download authorization + cross-tenant file URL denial, API key create/revoke (rotation), admin denial, logout.
+- `bundle exec rspec spec/system --format documentation` => **PASS** (2 examples, 0 failures).
+- `bundle exec rspec --exclude-pattern "spec/integration/**/*_spec.rb,spec/isolation/**/*_spec.rb,spec/system/**/*_spec.rb" --format progress` => **PASS** (75 examples, 0 failures).
+- `bundle exec rubocop` => **PASS** (147 files inspected, no offenses).
+
+Artifacts:
+- Screenshots: `docs/screenshots/01-onboarding.png` ... `11-notifications.png`
+- New E2E: `spec/system/full_flow_spec.rb`
+- File auth hardening: `app/controllers/project_files_controller.rb`, `config/routes.rb`, `config/application.rb` (`active_storage.draw_routes=false`)
 
 ## What was verified in this session
 
@@ -49,7 +63,7 @@ Prior verified evidence (same code line, recorded in docs/progress.md):
 ## Blocking / remaining work
 
 1. Complete spec-required feature gaps (M1-M9, M11-M12) with real tests and evidence.
-2. Produce full functional browser E2E flow and capture verified screenshots from running app.
+2. Expand browser E2E breadth (session revocation, ownership transfer UI, email-change confirmation UX, more admin flows, file upload edge cases) and keep screenshots/evidence current.
 3. Expand billing/quota/job/file/Cable/observability/backup-restore/fault-drill evidence.
 4. Confirm/gather branch protection and release workflow evidence; do not merge/tag/publish without maintainer authorization.
 5. Resolve EX-002/EX-003 by upgrading local Ruby and rebuilding on patched base image when fixes exist.

@@ -68,6 +68,6 @@ class ProjectsController < ApplicationController
   end
 
   def project_params
-    params.require(:project).permit(:name, :description, :status)
+    params.require(:project).permit(:name, :description, :status, files: [])
   end
 end

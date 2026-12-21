@@ -39,6 +39,9 @@ module RailsSaasKit
     # Don't generate system test files.
     config.generators.system_tests = nil
 
+    # Serve files through tenant-authorized controllers only.
+    config.active_storage.draw_routes = false
+
     config.middleware.use Rack::Attack
   end
 end

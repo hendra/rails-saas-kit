@@ -44,7 +44,7 @@
     <p class="mb-4 text-sm text-slate-600">Protect your account with a TOTP authenticator app.</p>
     <% if @user.otp_required_for_sign_in? %>
       <p class="mb-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">MFA is enabled.</p>
-      <%= form_with url: regenerate_recovery_codes_account_path, method: :post, class: "flex items-end gap-2" do %>
+      <%= form_with url: regenerate_recovery_codes_account_path, method: :post, class: "flex items-end gap-2", data: { turbo: false } do %>
         <div>
           <label class="block text-sm font-medium text-slate-700">Current password</label>
           <%= password_field_tag :current_password, nil, class: "mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm", autocomplete: "current-password" %>
@@ -63,7 +63,7 @@
         <p class="mb-2 text-sm text-slate-700">Scan this secret in your authenticator app, then confirm the code.</p>
         <div class="mb-4 rounded-md bg-slate-50 p-3 font-mono text-sm break-all"><%= @user.otp_secret %></div>
         <p class="mb-4 text-sm text-slate-600">Provisioning URI: <span class="break-all font-mono text-xs"><%= @user.otp_provisioning_uri %></span></p>
-        <%= form_with url: confirm_mfa_account_path, method: :post, class: "flex items-end gap-2" do %>
+        <%= form_with url: confirm_mfa_account_path, method: :post, class: "flex items-end gap-2", data: { turbo: false } do %>
           <div>
             <label class="block text-sm font-medium text-slate-700">Authenticator code</label>
             <%= text_field_tag :otp_code, nil, class: "mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm", autocomplete: "one-time-code" %>
