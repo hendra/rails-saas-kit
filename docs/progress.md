@@ -885,18 +885,17 @@ Base: `main` (initial commit 8673357)
 ### Next task
 - Commit/push this docs/status evidence update, confirm PR #1 CI green on the new exact head, then stop (await maintainer decision on GO_WITH_EXCEPTIONS / merge/tag/release).
 
-## Session update (2026-12-21, continuation 24b - e2e flake fix)
+## Session update (2026-12-21, continuation 24b-d - e2e flake hardening)
 
 ### Changes made
-- PR #1 CI run 50816629292 (head `1be1457`, docs-only) failed in `e2e` only: `spec/system/full_flow_spec.rb:209` (`fill_in "Name", with: "Launch plan v2"`) timed out/not found after Edit navigation (timing flake; all other 7 checks green).
-- Hardened `spec/system/full_flow_spec.rb` with explicit page-ready assertions before form fills after navigation (`expect(page).to have_content("Launch plan")` / `have_field("Name")` before edit; `have_field("Name")` in quota-create loop/over-limit step).
+- PR #1 CI run 50816629292 (head `1be1457`, docs-only) failed in `e2e` only: `spec/system/full_flow_spec.rb:209` (`fill_in "Name", with: "Launch plan v2"`) not found after Edit navigation (timing flake; 7/8 green).
+- PR #1 CI run 50818647079 (head `2338455`, docs-only) failed in `e2e` only: `switch_to_org` could not find Beta Co card (`.rounded-xl`) after `visit organizations_path` (timing flake; 7/8 green).
+- Hardened `spec/system/full_flow_spec.rb` for the flake class: explicit page-ready assertions before edit/quota form fills, `expect(page).to have_field("Email")` on sign-in, `expect(page).to have_button("Sign out")` before sign-out, and `expect(page).to have_content("Organizations"/name)` before org-switch card lookup.
 
 ### Verification (this session)
 - `ruby -c spec/system/full_flow_spec.rb` => Syntax OK.
 - `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/system/full_flow_spec.rb --format documentation` => **PASS** (1 example, 0 failures).
-
-### Verification (final for this session)
-- PR #1 CI run **50817641560** (head `56f89750c26c727905dd606356766c87a914f931`) => **SUCCESS** (8/8 green: quality, unit, integration, isolation, e2e, security, docs, build).
+- PR #1 CI run **50817641560** (head `56f8975`) => **SUCCESS** (8/8 green). Runs 50816629292/50818647079 failed e2e only (flakes, now hardened).
 
 ### Next task
-- Await maintainer decision on GO_WITH_EXCEPTIONS (EX-001/EX-002/EX-003). No merge/tag/release/publish without explicit maintainer authorization.
+- Push this hardening commit and confirm PR #1 CI green on the exact new head; then await maintainer decision (no merge/tag/release/publish).

@@ -49,18 +49,22 @@ RSpec.describe "Full SaaS browser flow", type: :system do
 
   def perform_browser_sign_in(email:, password:)
     visit new_user_session_path
+    expect(page).to have_field("Email")
     fill_in "Email", with: email
     fill_in "Password", with: password
     click_button "Sign in"
   end
 
-    def browser_sign_out
+  def browser_sign_out
+    expect(page).to have_button("Sign out")
     click_button "Sign out"
     expect(page).to have_content("Signed out").or have_content("Sign in")
   end
 
   def switch_to_org(name)
     visit organizations_path
+    expect(page).to have_content("Organizations")
+    expect(page).to have_content(name)
     within(find(".rounded-xl", text: name, match: :prefer_exact)) do
       click_button "Switch"
     end
