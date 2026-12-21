@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DATABASE_USERNAME:-rails_saas_kit}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-rails_saas_kit}
+      POSTGRES_DB: ${DATABASE_NAME:-rails_saas_kit_development}
+    ports:
+      - "${DATABASE_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME:-rails_saas_kit} -d ${DATABASE_NAME:-rails_saas_kit_development}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      RAILS_ENV: production
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-rails_saas_kit}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-rails_saas_kit}
+      DATABASE_NAME: ${DATABASE_NAME:-rails_saas_kit_production}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-changeme-generate-with-bin-rails-secret}
+      RAILS_SERVE_STATIC_FILES: "1"
+      RAILS_LOG_TO_STDOUT: "1"
+      SOLID_QUEUE_IN_PUMA: "true"
+      BILLING_ADAPTER: fake
+      FORCE_SSL: "false"
+    ports:
+      - "${APP_PORT:-3000}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:80/up || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

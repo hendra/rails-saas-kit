@@ -1,0 +1,9 @@
+# frozen_string_literal: true
+
+class <%= class_name %> < ApplicationRecord
+  include TenantOwned
+
+<% attributes.select { |a| a.required? || a.name == "name" || a.name == "title" }.each do |attribute| -%>
+  validates :<%= attribute.name %>, presence: true
+<% end -%>
+end

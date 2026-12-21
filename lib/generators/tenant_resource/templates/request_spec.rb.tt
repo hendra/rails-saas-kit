@@ -1,0 +1,22 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# Tenant-isolation smoke spec for <%= class_name %>.
+# Expand with real CRUD/authenticated request coverage for your resource.
+RSpec.describe "<%= class_name %> tenant isolation", type: :request do
+  it "scopes records by organization" do
+    org_a = create(:organization)
+    org_b = create(:organization)
+
+    a = described_class_model.create!(organization: org_a<%= attributes.any? { |at| at.name == 'name' } ? ', name: "A"' : '' %><%= attributes.any? { |at| at.name == 'title' } ? ', title: "A"' : '' %>)
+    b = described_class_model.create!(organization: org_b<%= attributes.any? { |at| at.name == 'name' } ? ', name: "B"' : '' %><%= attributes.any? { |at| at.name == 'title' } ? ', title: "B"' : '' %>)
+
+    expect(described_class_model.where(organization_id: org_a.id)).to contain_exactly(a)
+    expect(described_class_model.where(organization_id: org_a.id)).not_to include(b)
+  end
+
+  def described_class_model
+    <%= class_name %>
+  end
+end

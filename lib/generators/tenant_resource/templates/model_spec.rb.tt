@@ -1,0 +1,11 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe <%= class_name %>, type: :model do
+  it "belongs to an organization" do
+    record = described_class.new
+    record.validate
+    expect(record.errors[:organization]).to be_present
+  end
+end

@@ -1,0 +1,22 @@
+<% content_for :title, "Admin Jobs - Rails SaaS Kit" %>
+<h1 class="mb-6 text-2xl font-bold text-slate-900">Jobs</h1>
+<% if !@jobs_supported %>
+  <p class="text-sm text-slate-600">Solid Queue tables not available in this environment.</p>
+<% else %>
+  <div class="mb-6 rounded-xl border border-slate-200 bg-white p-6">
+    <h2 class="mb-4 text-lg font-semibold">Failed executions</h2>
+    <% if @failed_jobs.any? %>
+      <ul class="divide-y divide-slate-100 text-sm"><% @failed_jobs.each do |j| %><li class="py-2">#<%= j.id %> <%= j.error["class"] rescue "" %> <span class="text-slate-500"><%= j.created_at %></span></li><% end %></ul>
+    <% else %>
+      <p class="text-sm text-slate-500">No failed jobs.</p>
+    <% end %>
+  </div>
+  <div class="rounded-xl border border-slate-200 bg-white p-6">
+    <h2 class="mb-4 text-lg font-semibold">Recent jobs</h2>
+    <% if @recent_jobs.any? %>
+      <ul class="divide-y divide-slate-100 text-sm"><% @recent_jobs.each do |j| %><li class="py-2">#<%= j.id %> <%= j.class_name %> <span class="text-slate-500"><%= j.finished_at || j.created_at %></span></li><% end %></ul>
+    <% else %>
+      <p class="text-sm text-slate-500">No jobs recorded.</p>
+    <% end %>
+  </div>
+<% end %>

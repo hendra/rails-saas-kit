@@ -1,0 +1,43 @@
+# Rails
+/.bundle
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/storage/*
+!/storage/.keep
+/tmp/storage/*
+!/tmp/storage/.keep
+/public/assets
+/public/packs
+/node_modules
+/yarn-error.log
+.byebug_history
+/spec/examples.txt
+
+# Env/secrets
+.env
+.env.*
+!.env.example
+config/master.key
+config/credentials/*.key
+
+# OS/editor
+.DS_Store
+*.swp
+*.swo
+
+# Docs site
+/docs-site/node_modules/
+/docs-site/dist/
+/docs-site/.astro/
+
+# Coverage
+/coverage/
+
+# Vendor
+/vendor/bundle
+
+# Runner artifacts (local only)
+/scripts/autonomous-rails-saas-kit.sh
+/scripts/rails-saas-kit-prompt.md

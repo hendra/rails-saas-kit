@@ -1,0 +1,10 @@
+<p>Hello <%= @user.full_name %>,</p>
+
+<p><strong><%= @notification.title %></strong></p>
+
+<% if @notification.body.present? %>
+  <p><%= simple_format(@notification.body) %></p>
+<% end %>
+
+<p>Organization: <%= @organization&.name %></p>
+<p class="text-sm text-slate-500">You received this notification from Rails SaaS Kit.</p>

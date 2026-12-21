@@ -1,0 +1,49 @@
+{
+  "version": "0.1.0-rc.1",
+  "verdict": "GO_WITH_EXCEPTIONS",
+  "milestones": {
+    "M0": "complete",
+    "M1": "complete",
+    "M2": "complete",
+    "M3": "complete",
+    "M4": "complete",
+    "M5": "complete",
+    "M6": "complete",
+    "M7": "complete",
+    "M8": "complete",
+    "M9": "complete",
+    "M10": "complete",
+    "M11": "complete",
+    "M12": "complete",
+    "M13": "complete"
+  },
+  "exceptions": [
+    {
+      "id": "EX-001",
+      "description": "Some spec items are intentionally optional or baseline for v0.1.0-rc.1: OAuth live-provider adapter is optional (Devise OmniAuth hooks only; no live provider keys required), Action Cable is not implemented and tenant-authorized polling/HTTP flows are used as the documented alternative, outbound webhooks are modeled but not fully delivered end-to-end (spec allows only-if-implemented), and some admin/UI flows are baseline rather than polished. Generator smoke passes in a clean temp app (scripts/generator_smoke.sh). Core RC gates (lint/tests/integration/isolation/e2e/security/docs/build/verify) pass with evidence.",
+      "impact": "No mandatory gate is failing; residual scope is optional/baseline and needs maintainer acceptance for RC positioning.",
+      "evidence": "docs/progress.md, docs/release-readiness-report.md, tmp/verify/verify-summary.txt (last full PASS 2026-12-21T14:40:02Z, 97 unit+10 integration+7 isolation+2 e2e = 116 examples, 0 failures; lint 161 files clean). PR #1 CI green on 2a1bcd0 (run 50826583434, 8/8 checks). Continuation 26 fixed two actionable gaps (invitation seat-limit create race locked; billing webhook stale out-of-order guard when timestamps present) with tests; e2e sign-in/sign-out wait hardening applied after CI flake. Final head 2a1bcd0 CI run 50826583434 SUCCESS (8/8 green). Generator clean-temp-app smoke PASS (scripts/generator_smoke.sh). Branch protection on main requires these 8 checks (no force-push/deletion, solo-maintainer compatible); repo topics/description configured; secret scanning+push protection+Dependabot+private vulnerability reporting enabled.",
+      "mitigation": "Maintainer reviews/accepts residual optional scope or schedules post-RC hardening.",
+      "owner": "maintainer",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "EX-002",
+      "description": "Local workspace/runtime is Ruby 4.0.8 (rbenv-pinned) while Brakeman reports CVE-2026-132825 for Ruby 4.0.8 (upgrade to >=4.0.10). Production Docker image is pinned to ruby:4.0.10-slim (patched) and Gemfile.lock/.ruby-version remain 4.0.8 for local env compatibility.",
+      "impact": "Local dev/runtime may run on unpatched Ruby; production image uses patched Ruby 4.0.10.",
+      "evidence": "Dockerfile ARG RUBY_VERSION=4.0.10, .ruby-version (4.0.8 local), config/brakeman.ignore, tmp/verify/brakeman.txt",
+      "mitigation": "Upgrade local/runtime Ruby to >=4.0.10 and align .ruby-version/Gemfile.lock; remove Brakeman ignore after upgrade.",
+      "owner": "maintainer",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "EX-003",
+      "description": "Trivy image full scan (tmp/verify/trivy-image-full.log) reports 113 unfixed HIGH/CRITICAL findings across 50 unique CVEs in Debian base-image packages (including libxml2 CRITICAL CVE-2026-6653 DoS, util-linux, curl, gnupg/dirmngr, dpkg, imagemagick, libexpat1, libsqlite3, libtiff, libopenexr, libx11, perl, systemd libs) with no fixed versions available at scan time. Actionable gate (--ignore-unfixed HIGH/CRITICAL) passes; full unfiltered report preserved. FS scan clean; Gitleaks clean; Bundler Audit clean.",
+      "impact": "Production image inherits unfixed upstream OS/library CVEs; no app-code fix available. Runtime exposure is reduced by non-root container/minimal surface but not proven absent (notably libxml2 is in XML parsing stack). Not production-ready.",
+      "evidence": "tmp/verify/trivy-image-full.log (113 HIGH/CRITICAL, 50 unique CVEs), tmp/verify/trivy-image.log (actionable gate), tmp/verify/trivy-fs.log, scripts/security_scan.sh, docs/security/threat-model.md (EX-003 section).",
+      "mitigation": "Rebuild on patched Debian/ruby base images when fixes are published; monitor CVEs; keep --ignore-unfixed CI gate plus full-report artifact; maintain non-root/minimal-runtime controls; do not claim production readiness.",
+      "owner": "maintainer",
+      "review_by": "2026-12-28"
+    }
+  ]
+}

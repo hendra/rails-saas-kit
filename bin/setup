@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "== Installing dependencies =="
+bundle check || bundle install
+
+echo "== Starting local services =="
+if command -v docker >/dev/null 2>&1; then
+  docker compose up -d db
+  for i in $(seq 1 30); do
+    if docker compose exec -T db pg_isready -U "${DATABASE_USERNAME:-rails_saas_kit}" -d "${DATABASE_NAME:-rails_saas_kit_development}" >/dev/null 2>&1; then
+      echo "Database is ready."
+      break
+    fi
+    sleep 1
+    if [ "$i" -eq 30 ]; then
+      echo "Database did not become ready in time." >&2
+      exit 1
+    fi
+  done
+else
+  echo "Docker not found; expecting a reachable PostgreSQL instance." >&2
+fi
+
+echo "== Preparing databases =="
+export DATABASE_HOST="${DATABASE_HOST:-127.0.0.1}"
+export DATABASE_PORT="${DATABASE_PORT:-55432}"
+export DATABASE_USERNAME="${DATABASE_USERNAME:-rails_saas_kit}"
+export DATABASE_PASSWORD="${DATABASE_PASSWORD:-rails_saas_kit}"
+
+bin/rails db:prepare
+RAILS_ENV=test bin/rails db:prepare
+
+echo "== Seeding development data =="
+bin/rails db:seed
+
+echo "== Done =="

@@ -1,0 +1,7 @@
+# Narrow historical false-positive/accepted-risk allowlist (no blanket ignores).
+# These fingerprints refer to the initial bootstrap commit only.
+# 1) Devise-generated commented example secret_key shipped by `devise:install`.
+#    The live value was removed from config/initializers/devise.rb; history cannot be rewritten.
+a86c7eb6ca24db8ad30a31dc821723efe68a2943:config/initializers/devise.rb:generic-api-key:17
+# 2) False positive on threat-model prose line (no secret material).
+a86c7eb6ca24db8ad30a31dc821723efe68a2943:docs/security/threat-model.md:generic-api-key:24

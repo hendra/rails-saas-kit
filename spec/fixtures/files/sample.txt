@@ -1,0 +1,1 @@
+hello from rails saas kit

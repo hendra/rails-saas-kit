@@ -1,0 +1,17 @@
+# frozen_string_literal: true
+
+class Create<%= table_name.camelize %> < ActiveRecord::Migration<%= migration_version %>
+  def change
+    create_table :<%= table_name %> do |t|
+      t.references :organization, null: false, foreign_key: true
+<% attributes.each do |attribute| -%>
+      t.<%= attribute.type %> :<%= attribute.name %><%= (attribute.type == :string || attribute.type == :text) ? "" : "" %>
+<% end -%>
+      t.timestamps
+    end
+
+    add_index :<%= table_name %>, [ :organization_id, :created_at ]
+    # Add a tenant-aware uniqueness constraint when a natural key exists, e.g.:
+    # add_index :<%= table_name %>, [ :organization_id, :name ], unique: true
+  end
+end

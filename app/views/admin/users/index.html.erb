@@ -1,0 +1,17 @@
+<% content_for :title, "Admin Users - Rails SaaS Kit" %>
+<h1 class="mb-6 text-2xl font-bold text-slate-900">Users</h1>
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50"><tr><th class="px-4 py-3 text-left font-medium text-slate-600">Email</th><th class="px-4 py-3 text-left">Name</th><th class="px-4 py-3 text-left">Admin</th><th class="px-4 py-3"></th></tr></thead>
+    <tbody class="divide-y divide-slate-100">
+      <% @users.each do |u| %>
+        <tr>
+          <td class="px-4 py-3 text-slate-900"><%= u.email %></td>
+          <td class="px-4 py-3 text-slate-600"><%= u.full_name %></td>
+          <td class="px-4 py-3 text-slate-600"><%= u.system_admin? ? "yes" : "no" %></td>
+          <td class="px-4 py-3 text-right"><%= link_to "View", admin_user_path(u), class: "text-slate-700 hover:underline" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

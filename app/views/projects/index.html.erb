@@ -1,0 +1,44 @@
+<% content_for :title, "Projects - Rails SaaS Kit" %>
+<div class="mb-6 flex items-center justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Projects</h1>
+    <p class="text-sm text-slate-600">Tenant-scoped projects for <%= current_organization.name %>.</p>
+  </div>
+  <%= link_to "New project", new_project_path, class: "rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700" %>
+</div>
+
+<%= form_with url: projects_path, method: :get, class: "mb-4 flex gap-2" do %>
+  <input type="text" name="q" value="<%= params[:q] %>" placeholder="Search projects" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+  <button class="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Search</button>
+<% end %>
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50">
+      <tr>
+        <th class="px-4 py-3 text-left font-medium text-slate-600">Name</th>
+        <th class="px-4 py-3 text-left font-medium text-slate-600">Status</th>
+        <th class="px-4 py-3 text-left font-medium text-slate-600">Created</th>
+        <th class="px-4 py-3"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      <% @projects.each do |project| %>
+        <tr>
+          <td class="px-4 py-3">
+            <%= link_to project.name, project, class: "font-medium text-slate-900 hover:underline" %>
+            <div class="text-slate-500"><%= truncate(project.description.to_s, length: 90) %></div>
+          </td>
+          <td class="px-4 py-3 text-slate-600"><%= project.status %></td>
+          <td class="px-4 py-3 text-slate-600"><%= l(project.created_at, format: :short) rescue project.created_at.to_s %></td>
+          <td class="px-4 py-3 text-right">
+            <%= link_to "Edit", edit_project_path(project), class: "text-slate-600 hover:text-slate-900" %>
+          </td>
+        </tr>
+      <% end %>
+      <% if @projects.empty? %>
+        <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No projects found.</td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,7 @@
+Hello,
+
+You have been invited to join <%= @organization.name %> on Rails SaaS Kit.
+
+Accept invitation: <%= accept_invitation_url(token: @raw_token) %>
+
+This invitation expires at <%= @invitation.expires_at.strftime("%Y-%m-%d %H:%M %Z") %>.
