@@ -1,0 +1,14 @@
+<% content_for :title, "#{@task.title} - Rails SaaS Kit" %>
+<div class="mb-6">
+  <p class="text-sm text-slate-500"><%= link_to @project.name, @project, class: "hover:underline" %> / Tasks</p>
+  <h1 class="text-2xl font-bold text-slate-900"><%= @task.title %></h1>
+  <p class="mt-2 text-slate-600"><%= @task.description.presence || "No description." %></p>
+  <dl class="mt-4 grid grid-cols-2 gap-4 text-sm sm:max-w-md">
+    <div><dt class="text-slate-500">Status</dt><dd class="font-medium text-slate-900"><%= @task.status %></dd></div>
+    <div><dt class="text-slate-500">Due date</dt><dd class="font-medium text-slate-900"><%= @task.due_on || "-" %></dd></div>
+  </dl>
+</div>
+<div class="flex gap-2">
+  <%= link_to "Edit", edit_project_task_path(@project, @task), class: "rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" %>
+  <%= button_to "Delete", project_task_path(@project, @task), method: :delete, data: { turbo_confirm: "Delete this task?" }, class: "rounded-md border border-rose-300 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50" %>
+</div>

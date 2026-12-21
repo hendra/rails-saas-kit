@@ -1,0 +1,17 @@
+<% content_for :title, "Admin Organizations - Rails SaaS Kit" %>
+<h1 class="mb-6 text-2xl font-bold text-slate-900">Organizations</h1>
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50"><tr><th class="px-4 py-3 text-left font-medium text-slate-600">Name</th><th class="px-4 py-3 text-left">Plan</th><th class="px-4 py-3 text-left">Status</th><th class="px-4 py-3"></th></tr></thead>
+    <tbody class="divide-y divide-slate-100">
+      <% @organizations.each do |org| %>
+        <tr>
+          <td class="px-4 py-3"><div class="font-medium text-slate-900"><%= org.name %></div><div class="text-slate-500"><%= org.slug %></div></td>
+          <td class="px-4 py-3 text-slate-600"><%= org.plan_key %></td>
+          <td class="px-4 py-3 text-slate-600"><%= org.status %></td>
+          <td class="px-4 py-3 text-right"><%= link_to "View", admin_organization_path(org), class: "text-slate-700 hover:underline" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

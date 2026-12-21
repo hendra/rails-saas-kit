@@ -1,0 +1,12 @@
+<% content_for :title, "Tasks - #{@project.name}" %>
+<div class="mb-6 flex items-center justify-between">
+  <h1 class="text-2xl font-bold text-slate-900">Tasks</h1>
+  <%= link_to "New task", new_project_task_path(@project), class: "rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700" %>
+</div>
+<div class="rounded-xl border border-slate-200 bg-white p-6">
+  <ul class="divide-y divide-slate-100">
+    <% @tasks.each do |task| %>
+      <li class="py-3 flex justify-between"><span><%= link_to task.title, [@project, task], class: "font-medium hover:underline" %></span><span class="text-sm text-slate-500"><%= task.status %></span></li>
+    <% end %>
+  </ul>
+</div>

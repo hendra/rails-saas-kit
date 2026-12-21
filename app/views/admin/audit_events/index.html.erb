@@ -1,0 +1,17 @@
+<% content_for :title, "Admin Audit - Rails SaaS Kit" %>
+<h1 class="mb-6 text-2xl font-bold text-slate-900">Platform audit events</h1>
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50"><tr><th class="px-4 py-3 text-left font-medium text-slate-600">Time</th><th class="px-4 py-3 text-left">Org</th><th class="px-4 py-3 text-left">Actor</th><th class="px-4 py-3 text-left">Action</th></tr></thead>
+    <tbody class="divide-y divide-slate-100">
+      <% @audit_events.each do |e| %>
+        <tr>
+          <td class="px-4 py-3 text-slate-600"><%= e.occurred_at.strftime("%Y-%m-%d %H:%M:%S") %></td>
+          <td class="px-4 py-3 text-slate-600"><%= e.organization&.slug || "-" %></td>
+          <td class="px-4 py-3 text-slate-600"><%= e.actor&.email || "system" %></td>
+          <td class="px-4 py-3 text-slate-900"><%= e.action %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

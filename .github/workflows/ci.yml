@@ -1,0 +1,223 @@
+name: CI
+
+on:
+  push:
+    branches: [main, work/release-readiness]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RAILS_ENV: test
+  DATABASE_HOST: 127.0.0.1
+  DATABASE_PORT: 5432
+  DATABASE_USERNAME: rails_saas_kit
+  DATABASE_PASSWORD: rails_saas_kit
+  DISABLE_SPRING: 1
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rails_saas_kit
+          POSTGRES_PASSWORD: rails_saas_kit
+          POSTGRES_DB: rails_saas_kit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U rails_saas_kit -d rails_saas_kit_test"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Prepare DB
+        run: bin/rails db:prepare
+      - name: Lint
+        run: make lint
+      - name: Zeitwerk check
+        run: bin/rails zeitwerk:check
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rails_saas_kit
+          POSTGRES_PASSWORD: rails_saas_kit
+          POSTGRES_DB: rails_saas_kit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U rails_saas_kit -d rails_saas_kit_test"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Prepare DB
+        run: bin/rails db:prepare
+      - name: Unit/request specs
+        run: make test
+
+  integration:
+    name: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rails_saas_kit
+          POSTGRES_PASSWORD: rails_saas_kit
+          POSTGRES_DB: rails_saas_kit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U rails_saas_kit -d rails_saas_kit_test"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Prepare DB
+        run: bin/rails db:prepare
+      - name: Integration specs
+        run: make test-integration
+
+  isolation:
+    name: isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rails_saas_kit
+          POSTGRES_PASSWORD: rails_saas_kit
+          POSTGRES_DB: rails_saas_kit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U rails_saas_kit -d rails_saas_kit_test"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Prepare DB
+        run: bin/rails db:prepare
+      - name: Isolation specs
+        run: make test-isolation
+      - name: TenantGuard audit
+        run: make tenantguard-audit
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rails_saas_kit
+          POSTGRES_PASSWORD: rails_saas_kit
+          POSTGRES_DB: rails_saas_kit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U rails_saas_kit -d rails_saas_kit_test"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Prepare DB
+        run: bin/rails db:prepare
+      - name: E2E specs
+        run: make test-e2e
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Brakeman
+        run: bundle exec brakeman -q --no-pager
+      - name: Bundler Audit
+        run: bundle exec bundle-audit check --update
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Trivy filesystem
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build docs
+        run: make docs-build
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rails_saas_kit
+          POSTGRES_PASSWORD: rails_saas_kit
+          POSTGRES_DB: rails_saas_kit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U rails_saas_kit -d rails_saas_kit_test"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Prepare DB
+        run: bin/rails db:prepare
+      - name: Build assets
+        run: make build
+      - name: Docker build
+        run: make docker-build

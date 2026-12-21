@@ -1,0 +1,35 @@
+<% content_for :title, "Members - Rails SaaS Kit" %>
+<div class="mb-6 flex items-center justify-between">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Members</h1>
+    <p class="text-sm text-slate-600">Manage who has access to <%= @organization.name %>.</p>
+  </div>
+  <%= link_to "Invite member", organization_invitations_path(@organization), class: "rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700" %>
+</div>
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50"><tr>
+      <th class="px-4 py-3 text-left font-medium text-slate-600">User</th>
+      <th class="px-4 py-3 text-left font-medium text-slate-600">Role</th>
+      <th class="px-4 py-3 text-left font-medium text-slate-600">Status</th>
+      <th class="px-4 py-3"></th>
+    </tr></thead>
+    <tbody class="divide-y divide-slate-100">
+      <% @memberships.each do |m| %>
+        <tr>
+          <td class="px-4 py-3"><div class="font-medium text-slate-900"><%= m.user.full_name %></div><div class="text-slate-500"><%= m.user.email %></div></td>
+          <td class="px-4 py-3">
+            <%= form_with model: [@organization, m], method: :patch, class: "flex items-center gap-2" do |f| %>
+              <%= f.select :role, Membership::ROLES.map { |r| [r.capitalize, r] }, {}, class: "rounded-md border border-slate-300 px-2 py-1 text-sm" %>
+              <%= f.submit "Update", class: "rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50" %>
+            <% end %>
+          </td>
+          <td class="px-4 py-3 text-slate-600"><%= m.status %></td>
+          <td class="px-4 py-3 text-right">
+            <%= button_to "Remove", organization_membership_path(@organization, m), method: :delete, data: { turbo_confirm: "Remove this member?" }, class: "text-sm text-rose-700 hover:underline" %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

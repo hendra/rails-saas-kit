@@ -1,0 +1,66 @@
+module Api
+  module V1
+    class BaseController < ActionController::API
+      include Pundit::Authorization
+
+      before_action :authenticate_api_key!
+      before_action :set_current_attributes
+      before_action :enforce_rate_limit!
+
+      rescue_from Pundit::NotAuthorizedError do
+        render json: { error: "forbidden" }, status: :forbidden
+      end
+
+      rescue_from ActiveRecord::RecordNotFound do
+        render json: { error: "not_found" }, status: :not_found
+      end
+
+      private
+
+      attr_reader :current_api_key
+
+      def authenticate_api_key!
+        token = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]
+        @current_api_key = ApiKey.authenticate(token)
+        unless @current_api_key&.active?
+          render json: { error: "unauthorized" }, status: :unauthorized and return
+        end
+        @current_api_key.touch_usage!
+        Current.user = @current_api_key.created_by
+        Current.organization = @current_api_key.organization
+        Current.membership = @current_api_key.created_by.membership_for(@current_api_key.organization)
+        unless Current.membership&.active?
+          render json: { error: "unauthorized" }, status: :unauthorized and return
+        end
+      end
+
+      def set_current_attributes
+        Current.request_id = request.request_id
+        Current.ip_address = request.remote_ip
+      end
+
+      def pundit_user
+        UserContext.new(Current.user, Current.organization, Current.membership)
+      end
+
+      def current_organization
+        Current.organization
+      end
+
+      def enforce_rate_limit!
+        # Simple in-process rate limit as a baseline; documented as single-process unless backed by shared store.
+        key = "api:#{current_organization&.id}:#{request.remote_ip}"
+        count = Rails.cache.increment(key, 1, expires_in: 1.minute)
+        if count && count > 300
+          response.set_header("Retry-After", "60")
+          render json: { error: "rate_limited" }, status: :too_many_requests
+        end
+      end
+
+      def require_scope!(scope)
+        return if current_api_key.allows?(scope)
+        render json: { error: "insufficient_scope" }, status: :forbidden
+      end
+    end
+  end
+end

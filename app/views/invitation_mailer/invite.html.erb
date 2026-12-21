@@ -1,0 +1,4 @@
+<p>Hello,</p>
+<p>You have been invited to join <strong><%= @organization.name %></strong> on Rails SaaS Kit.</p>
+<p><a href="<%= accept_invitation_url(token: @raw_token) %>">Accept invitation</a></p>
+<p>This invitation expires at <%= @invitation.expires_at.strftime("%Y-%m-%d %H:%M %Z") %>.</p>

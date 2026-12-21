@@ -1,0 +1,49 @@
+<% content_for :title, "Rails SaaS Kit - Secure multi-tenant SaaS foundation" %>
+
+<section class="py-10 sm:py-16">
+  <div class="grid gap-10 lg:grid-cols-2 lg:items-center">
+    <div>
+      <p class="mb-3 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-800">Open-source starter</p>
+      <h1 class="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">Ship a multi-tenant SaaS without guessing the hard parts.</h1>
+      <p class="mt-5 max-w-xl text-lg text-slate-600">Rails SaaS Kit gives you tenant isolation, authentication, roles, billing adapters, audit logs, and an operational baseline so you can focus on your product.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <%= link_to "Create your account", new_user_registration_path, class: "rounded-md bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-700" %>
+        <%= link_to "Sign in", new_user_session_path, class: "rounded-md border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100" %>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">What you get</h2>
+      <ul class="mt-4 space-y-3 text-sm text-slate-700">
+        <li class="flex gap-3"><span class="mt-0.5 text-emerald-600">✓</span><span>Organization-based multi-tenancy with explicit tenant scoping</span></li>
+        <li class="flex gap-3"><span class="mt-0.5 text-emerald-600">✓</span><span>Devise auth, MFA, invitations, and role-based access</span></li>
+        <li class="flex gap-3"><span class="mt-0.5 text-emerald-600">✓</span><span>Billing adapter pattern with fake local mode and Stripe-ready hooks</span></li>
+        <li class="flex gap-3"><span class="mt-0.5 text-emerald-600">✓</span><span>Audit logs, API keys, background jobs, and health checks</span></li>
+        <li class="flex gap-3"><span class="mt-0.5 text-emerald-600">✓</span><span>RSpec, CI gates, and a release-readiness workflow</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="border-t border-slate-200 py-12">
+  <div class="mb-8">
+    <h2 class="text-2xl font-bold text-slate-900">Simple plans</h2>
+    <p class="mt-2 text-slate-600">Start free, upgrade when your team grows. Billing runs in local fake mode by default.</p>
+  </div>
+  <div class="grid gap-6 md:grid-cols-3">
+    <% PlanCatalog.all.each do |plan| %>
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 class="text-lg font-semibold text-slate-900"><%= plan.name %></h3>
+        <p class="mt-2 text-3xl font-bold text-slate-900"><%= plan.key == "free" ? "$0" : (plan.key == "pro" ? "$29" : "$99") %><span class="text-sm font-normal text-slate-500">/mo</span></p>
+        <ul class="mt-5 space-y-2 text-sm text-slate-600">
+          <li><%= plan.seat_limit %> members</li>
+          <li><%= plan.project_limit %> projects</li>
+          <li><%= number_to_human_size(plan.storage_limit_bytes) %> storage</li>
+          <li><%= number_with_delimiter(plan.api_request_limit) %> API requests / month</li>
+        </ul>
+        <div class="mt-6">
+          <%= link_to "Choose #{plan.name}", new_user_registration_path, class: "inline-flex w-full justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</section>

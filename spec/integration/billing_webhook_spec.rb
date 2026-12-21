@@ -1,0 +1,37 @@
+require "rails_helper"
+
+RSpec.describe "Billing webhooks", type: :request do
+  let(:organization) { create(:organization, plan_key: "free", subscription_status: "inactive") }
+  let!(:subscription) { Subscription.create!(organization: organization, plan_key: "free", status: "inactive", provider: "fake") }
+  let(:secret) { "test_secret" }
+
+  before do
+    allow(Rails.configuration.x).to receive(:billing_webhook_secret).and_return(secret)
+    allow(Rails.configuration.x).to receive(:billing_adapter).and_return("fake")
+  end
+
+  def post_webhook(payload, signature: nil)
+    body = payload.to_json
+    sig = signature || OpenSSL::HMAC.hexdigest("SHA256", secret, body)
+    post "/webhooks/billing/fake", params: body, headers: { "CONTENT_TYPE" => "application/json", "X-Billing-Signature" => sig }
+  end
+
+  it "rejects invalid signatures" do
+    post_webhook({ id: "evt_1", type: "subscription.active", data: { organization_id: organization.id, plan_key: "pro" } }, signature: "bad")
+    expect(response).to have_http_status(:bad_request)
+    expect(organization.reload.plan_key).to eq("free")
+  end
+
+  it "processes a valid subscription activation idempotently" do
+    payload = { id: "evt_2", type: "subscription.active", data: { organization_id: organization.id, plan_key: "pro", status: "active" } }
+
+    post_webhook(payload)
+    expect(response).to have_http_status(:ok)
+    expect(organization.reload.plan_key).to eq("pro")
+    expect(organization.subscription_status).to eq("active")
+
+    post_webhook(payload)
+    expect(response).to have_http_status(:ok)
+    expect(BillingEvent.where(provider: "fake", provider_event_id: "evt_2").count).to eq(1)
+  end
+end
