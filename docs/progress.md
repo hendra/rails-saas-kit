@@ -756,7 +756,10 @@ Base: `main` (initial commit 8673357)
 - EX-002: local Ruby 4.0.8 (workspace) while Docker image uses patched ruby:4.0.10-slim.
 - EX-003: unfixed upstream Debian base-image CVEs remain in full Trivy image report; actionable gate passes.
 
+### CI confirmation
+- Pushed `4613bee` (test/doc/screenshot evidence) to `work/release-readiness` (PR #1). GitHub Actions run 50802580057 completed **success** on exact head `4613bee6fd77ad6be7bab8fdc8a5846c542bd679`; all 8 required checks green (quality, unit, integration, isolation, e2e, security, docs, build).
+
 ### Next task
-- Commit and push this session's test/doc/screenshot evidence to `work/release-readiness`.
-- Monitor PR #1 CI for the new head; fix any failures.
 - Continue highest-value spec gaps: billing state-machine evidence (failed payment/grace/trial-expiry transitions), OpenAPI validation depth/generator clean-temp-app smoke, and broader E2E matrix (ownership transfer UI, admin flows, file upload edge cases).
+- Expand M10 TenantGuard matrix notes / RLS evaluation evidence and M11 observability/fault-drill depth.
+- Confirm branch protection/release workflow evidence; no merge/tag/publish.

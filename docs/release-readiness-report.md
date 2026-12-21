@@ -12,6 +12,9 @@ This is **not** release-ready for `v0.1.0-rc.1` against the full spec: multiple 
 
 ## Continuation 19 evidence (this session)
 
+CI (PR #1, head `4613bee6fd77ad6be7bab8fdc8a5846c542bd679`): GitHub Actions run **50802580057** completed **success** (all 8 required checks green: quality, unit, integration, isolation, e2e, security, docs, build).
+
+
 Commands run (workspace Ruby 4.0.8 via rbenv; Postgres 16 at 127.0.0.1:55432):
 
 - `bundle exec rspec spec/requests/api_request_quota_spec.rb spec/requests/storage_quota_spec.rb spec/requests/billing_usage_spec.rb --format progress` => **PASS** (5 examples, 0 failures).
