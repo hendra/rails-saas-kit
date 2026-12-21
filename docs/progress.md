@@ -884,3 +884,16 @@ Base: `main` (initial commit 8673357)
 
 ### Next task
 - Commit/push this docs/status evidence update, confirm PR #1 CI green on the new exact head, then stop (await maintainer decision on GO_WITH_EXCEPTIONS / merge/tag/release).
+
+## Session update (2026-12-21, continuation 24b - e2e flake fix)
+
+### Changes made
+- PR #1 CI run 50816629292 (head `1be1457`, docs-only) failed in `e2e` only: `spec/system/full_flow_spec.rb:209` (`fill_in "Name", with: "Launch plan v2"`) timed out/not found after Edit navigation (timing flake; all other 7 checks green).
+- Hardened `spec/system/full_flow_spec.rb` with explicit page-ready assertions before form fills after navigation (`expect(page).to have_content("Launch plan")` / `have_field("Name")` before edit; `have_field("Name")` in quota-create loop/over-limit step).
+
+### Verification (this session)
+- `ruby -c spec/system/full_flow_spec.rb` => Syntax OK.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/system/full_flow_spec.rb --format documentation` => **PASS** (1 example, 0 failures).
+
+### Next task
+- Commit/push this e2e flake fix, confirm PR #1 CI green on the exact new head, then stop (await maintainer decision).

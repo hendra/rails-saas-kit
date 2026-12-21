@@ -205,7 +205,9 @@ RSpec.describe "Full SaaS browser flow", type: :system do
     # Edit project
     visit projects_path
     click_link "Launch plan"
+    expect(page).to have_content("Launch plan")
     click_link "Edit"
+    expect(page).to have_field("Name")
     fill_in "Name", with: "Launch plan v2"
     click_button "Update Project"
     expect(page).to have_content("Project updated")
@@ -215,11 +217,13 @@ RSpec.describe "Full SaaS browser flow", type: :system do
     existing = Organization.find_by!(name: "Acme Co").projects.count
     (existing + 1).upto(5) do |n|
       visit new_project_path
+      expect(page).to have_field("Name")
       fill_in "Name", with: "Project #{n}"
       click_button "Create Project"
       expect(page).to have_content("Project created")
     end
     visit new_project_path
+    expect(page).to have_field("Name")
     fill_in "Name", with: "Project over limit"
     click_button "Create Project"
     expect(page).to have_content("Project limit reached").or have_content("error")
