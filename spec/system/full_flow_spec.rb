@@ -16,6 +16,18 @@ RSpec.describe "Full SaaS browser flow", type: :system do
     page.save_screenshot(path)
   end
 
+  def expect_with_cdp_retry(attempts: 3)
+    tries = 0
+    begin
+      yield
+    rescue Selenium::WebDriver::Error::UnknownError, Selenium::WebDriver::Error::StaleElementReferenceError
+      tries += 1
+      raise if tries >= attempts
+      sleep 0.25
+      retry
+    end
+  end
+
   def extract_confirmation_url(mail)
     body = mail.text_part&.decoded || mail.body.decoded
     normalize_mail_url(body[%r{https?://[^\s"]+/users/confirmation\?confirmation_token=[^\s"]+}])
@@ -95,7 +107,7 @@ RSpec.describe "Full SaaS browser flow", type: :system do
     otp = ROTP::TOTP.new(User.find_by!(email: owner_email).reload.otp_secret).now
     fill_in "otp_code", with: otp
     click_button "Confirm MFA"
-    expect(page).to have_content("Recovery codes")
+    expect_with_cdp_retry { expect(page).to have_content("Recovery codes") }
     screenshot("03-mfa-recovery-codes")
     click_link "Back to account"
     expect(page).to have_content("MFA is enabled")
