@@ -172,7 +172,9 @@ RSpec.describe "Full SaaS browser flow", type: :system do
     expect(page).to have_content("Acme Co").or have_content("Dashboard")
 
     click_link "Projects"
+    expect(page).to have_content("New project")
     click_link "New project"
+    expect(page).to have_field("Name")
     fill_in "Name", with: "Launch plan"
     fill_in "Description", with: "First project"
     attach_file "Attachments", Rails.root.join("spec/fixtures/files/sample.txt"), make_visible: true
