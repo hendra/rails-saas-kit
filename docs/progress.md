@@ -903,3 +903,33 @@ Base: `main` (initial commit 8673357)
 
 ### Next task
 - Await maintainer decision on GO_WITH_EXCEPTIONS (EX-001/EX-002/EX-003). No merge/tag/release/publish without explicit maintainer authorization.
+
+## Session update (2026-12-21, continuation 26 - final audit/fixes)
+
+### Changes made
+- Fixed invitation-create seat-limit TOCTOU race: `InvitationsController#create` now locks the organization row and rechecks seat limit inside a transaction before saving (matches project-create/quota pattern).
+- Hardened billing webhook out-of-order handling: when an event includes an `occurred_at`/`created` timestamp, stale events older than the last processed billing event are recorded as `ignored_stale` and not applied (duplicate handling unchanged). Added integration spec proving stale out-of-order event does not override newer processed state.
+- Final audit confirmed: no placeholder/stubbed business endpoints in app code; tenant scoping present on controllers/API (policy_scope + org-bound lookups), TenantOwned on tenant models (hybrid AuditEvent documented), TenantGuard static+DB audit green (0 high/critical), web E2E exercises real flows with screenshots.
+
+### Verification (this session)
+- Targeted: `bundle exec rspec spec/integration/billing_webhook_spec.rb spec/requests/invitations_spec.rb --format progress` => **14 examples, 0 failures**.
+- Non-system: `DISABLE_SPRING=1 DATABASE_* RAILS_ENV=test bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **114 examples, 0 failures**.
+- `bundle exec rubocop` (changed files) => clean.
+- Full `make verify` => **PASS** (2026-12-21T14:39:00Z start, 2026-12-21T14:40:02Z complete). Evidence: `tmp/verify/verify-summary.txt`.
+  - lint: 161 files inspected, no offenses.
+  - test: 97 examples, 0 failures.
+  - test-integration: 10 examples, 0 failures.
+  - test-isolation: 7 examples, 0 failures.
+  - test-e2e: 2 examples, 0 failures (real headless Chrome).
+  - tenantguard-audit: static 0 findings; DB 0 high/critical (LOW RLS-not-enabled only).
+  - security: Brakeman 0 warnings (1 ignored EX-002), Bundler Audit clean, Gitleaks clean, Trivy FS clean, Trivy image actionable gate PASS (full report has unfixed base-image CVEs - EX-003).
+  - build/docs-build/docker-build/benchmark/release-dry-run: PASS.
+
+### Gaps / blockers (unchanged)
+- EX-001: OAuth live-provider adapter optional (hooks only), Action Cable not implemented (HTTP/polling used), outbound webhook delivery modeled but not end-to-end, admin/UI baseline. Maintainer acceptance required.
+- EX-002: local Ruby 4.0.8 vs patched Docker ruby:4.0.10-slim.
+- EX-003: unfixed upstream Debian base-image CVEs in full Trivy image report (actionable gate passes).
+- No merge/tag/release/publish performed. Awaiting maintainer authorization.
+
+### Next task
+- Commit and push this session's fixes to PR #1, monitor CI to green on the new head, then report final evidence.

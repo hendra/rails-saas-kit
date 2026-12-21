@@ -14,17 +14,22 @@ class InvitationsController < ApplicationController
     @invitation.role = safe_invitation_role
     authorize @invitation
 
-    if @organization.at_seat_limit?
-      @invitation.errors.add(:base, "Seat limit reached for current plan")
-      @invitations = policy_scope(Invitation).order(created_at: :desc)
-      return render :index, status: :unprocessable_content
-    end
-
     raw = SecureRandom.urlsafe_base64(32)
     @invitation.token_digest = Invitation.digest(raw)
     @invitation.expires_at = 7.days.from_now
 
-    if @invitation.save
+    saved = false
+    Organization.transaction do
+      @organization.lock!
+      if @organization.at_seat_limit?
+        @invitation.errors.add(:base, "Seat limit reached for current plan")
+        raise ActiveRecord::Rollback
+      end
+      saved = @invitation.save
+      raise ActiveRecord::Rollback unless saved
+    end
+
+    if saved
       AuditEvent.record!(action: "invitation.created", resource: @invitation, metadata: { email: @invitation.email, role: @invitation.role })
       InvitationMailer.with(invitation: @invitation, raw_token: raw).invite.deliver_later
       redirect_to organization_invitations_path(@organization), notice: "Invitation sent."

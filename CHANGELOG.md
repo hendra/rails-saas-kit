@@ -11,3 +11,4 @@
 - Admin namespace.
 - TenantGuard integration and isolation tests.
 - Docker/Makefile/scripts/docs baseline.
+- Hardening: invitation create seat-limit race locked transactionally; billing webhook stale out-of-order guard (timestamp-aware) with regression test.

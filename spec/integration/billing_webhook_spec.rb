@@ -58,4 +58,26 @@ RSpec.describe "Billing webhooks", type: :request do
     note = Notification.find_by!(organization: organization, user: owner, kind: "billing.subscription.active")
     expect(note.title).to include("Billing update")
   end
+
+  it "ignores stale out-of-order events when timestamps are present" do
+    newer = {
+      id: "evt_newer", type: "subscription.active", occurred_at: Time.current.iso8601,
+      data: { organization_id: organization.id, plan_key: "pro", status: "active", occurred_at: Time.current.iso8601 }
+    }
+    post_webhook(newer)
+    expect(response).to have_http_status(:ok)
+    expect(organization.reload.plan_key).to eq("pro")
+
+    older = {
+      id: "evt_older", type: "subscription.canceled", occurred_at: 10.minutes.ago.iso8601,
+      data: { organization_id: organization.id, plan_key: "free", status: "canceled", occurred_at: 10.minutes.ago.iso8601 }
+    }
+    post_webhook(older)
+    expect(response).to have_http_status(:ok)
+    body = JSON.parse(response.body)
+    expect(body["status"]).to eq("ignored_stale")
+    expect(organization.reload.plan_key).to eq("pro")
+    expect(organization.subscription_status).to eq("active")
+    expect(BillingEvent.find_by(provider_event_id: "evt_older").status).to eq("ignored_stale")
+  end
 end

@@ -39,6 +39,11 @@ module Webhooks
       billing_event.payload = event["data"].is_a?(Hash) ? event["data"] : {}
       billing_event.save!
 
+      if stale_event?(organization: organization, event: event)
+        billing_event.update!(status: "ignored_stale", processed_at: Time.current, organization: organization)
+        render json: { status: "ignored_stale" }, status: :ok and return
+      end
+
       case event_type
       when "subscription.active", "subscription.trialing", "subscription.past_due", "subscription.canceled", "subscription.ended"
         mapped_status = event_type.split(".", 2).last
@@ -62,6 +67,30 @@ module Webhooks
     end
 
     private
+
+    def stale_event?(organization:, event:)
+      ts = event_timestamp(event)
+      return false if ts.nil?
+
+      last_processed = BillingEvent.where(organization: organization, status: "processed")
+                                   .where.not(processed_at: nil)
+                                   .where.not(provider_event_id: event["id"].to_s)
+                                   .maximum(:processed_at)
+      return false if last_processed.nil?
+
+      ts < last_processed
+    end
+
+    def event_timestamp(event)
+      raw = event["occurred_at"] || event["created"] || event.dig("data", "occurred_at")
+      return nil if raw.blank?
+      case raw
+      when Numeric then Time.zone.at(raw)
+      else Time.zone.parse(raw.to_s)
+      end
+    rescue ArgumentError, TypeError
+      nil
+    end
 
     def notify_billing!(organization:, event_type:, status:)
       Notifications::Emitter.emit!(

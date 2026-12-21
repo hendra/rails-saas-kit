@@ -1,14 +1,14 @@
 # Release Readiness Report
 
 - Version: `v0.1.0-rc.1`
-- Date: 2026-12-21 (continuation 20 generator smoke + status refresh; continuation 19 full verify PASS baseline)
+- Date: 2026-12-21 (continuation 26 final audit + fixes; full verify PASS 2026-12-21T14:40:02Z)
 - Verdict: **GO_WITH_EXCEPTIONS**
 
 ## Summary
 
 The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs. Continuation 17 added a real disposable-DB backup/restore drill script/evidence and an admin jobs denial/access request spec. Continuation 18 added cumulative org storage-limit enforcement on project file attachments, monthly tenant-scoped API request quota enforcement (transactional UsageRecord counter), billing usage dashboard, and request/model specs. Continuation 19 added missing request-spec evidence (storage-quota controller path reject, billing usage display, API quota org-isolation) and ran full `make verify` PASS.
 
-Mandatory RC gates pass (`make verify` PASS 2026-12-21T12:37:43Z) and PR #1 CI is green on exact head `6fcbd805ef1ac0fff0d4c4bb6461334094c9bae4` (run 50808114453, 8/8 checks). Residual risks remain (see Exceptions) and require maintainer acceptance; verdict is **GO_WITH_EXCEPTIONS**, not an unconditional production-ready claim.
+Mandatory RC gates pass (`make verify` PASS 2026-12-21T14:40:02Z, this session; 116 examples total, 0 failures; lint 161 files clean). PR #1 CI is green on head `f62e6fd4746a35bc6863e9aab12ee3eeb57762cc` (run 50821420315, 8/8 checks). This session added two small actionable fixes (invitation create race lock; stale webhook out-of-order guard) and requires commit+push+CI confirmation on the new head. Residual risks remain (see Exceptions) and require maintainer acceptance; verdict is **GO_WITH_EXCEPTIONS**, not an unconditional production-ready claim.
 
 ## Milestone evidence map (M0-M13)
 
@@ -26,6 +26,35 @@ Mandatory RC gates pass (`make verify` PASS 2026-12-21T12:37:43Z) and PR #1 CI i
 - **M11 Security/ops**: complete (RC scope). Threat model, Brakeman/bundler-audit/gitleaks/trivy scripts, health endpoints, backup/restore drill. Evidence: `docs/security/threat-model.md`, `scripts/security_scan.sh`, `tmp/verify/backup-restore.log`, `tmp/verify/verify-summary.txt`.
 - **M12 E2E/docs/packaging**: complete (RC scope). Real-browser system E2E, benchmarks script/output, Docker compose/build, docs site build, release dry-run. Evidence: `spec/system/full_flow_spec.rb`, `tmp/verify/benchmark.log`, `tmp/verify/docs-build.log`, `tmp/verify/docker-build.log`, `tmp/verify/release-dry-run.log`.
 - **M13 GitHub/release readiness**: complete (RC scope). CI workflows/templates present; PR #1 has 8/8 green on this session head (run 50805154615, ab6197b). Release publish/tag/merge remain maintainer-gated (no authorization).
+
+## Continuation 26 evidence (final audit, 2026-12-21)
+
+Scope: final implementation/security/release-readiness audit on `work/release-readiness` (PR #1). No merge/tag/release/publish.
+
+Actionable fixes applied:
+- `app/controllers/invitations_controller.rb`: seat-limit check now runs inside `Organization.transaction` with `lock!` before invitation save (TOCTOU race fix; aligns with project quota pattern).
+- `app/controllers/webhooks/billing_controller.rb`: stale out-of-order webhook guard when event timestamp (`occurred_at`/`created`) is present; stale events are recorded as `ignored_stale` and not applied. Duplicate idempotency unchanged.
+- `spec/integration/billing_webhook_spec.rb`: added out-of-order stale-event regression.
+
+Audit findings (code inspection + existing tests):
+- No placeholder/stub business endpoints found in app code (grep for TODO/FIXME/placeholder/stub). "Placeholder" hits are HTML input placeholders only.
+- Tenant isolation: controllers/API scope by `policy_scope`/current organization; `TenantOwned` concern enforces org assignment/match on create; API keys bind to org + membership active check; file downloads served through tenant-scoped controller (`ProjectFilesController`) with `active_storage.draw_routes=false`; dashboard stats are real org-scoped queries.
+- Auth/authz: Devise confirmable/lockable/trackable/reset + MFA/recovery codes + session revocation (`sessions_invalidated_at` + salt) + Pundit policies + admin boundary + invitation expiry/replay (token digest, pending/accepted/revoked/expired checks) + ownership transfer lock.
+- Billing/quotas: fake adapter deterministic; Stripe adapter verifies webhook signatures and fails closed when unconfigured; webhook idempotency by provider+event_id unique constraint; stale-timestamp guard added; project quota and API monthly quota use transactional locks; storage limit validated on attachments.
+- Jobs: `TenantContextJob` propagates tenant context; cleanup/idempotency and notification jobs have retries; notification delivery idempotent/no-op on missing record.
+- Known limits remain documented as EX-001/002/003 (no live OAuth adapter, no Action Cable, outbound webhooks modeled only, local Ruby 4.0.8 vs Docker 4.0.10, unfixed upstream base-image CVEs in full Trivy report).
+
+Verification:
+- `bundle exec rspec spec/integration/billing_webhook_spec.rb spec/requests/invitations_spec.rb` => 14 examples, 0 failures.
+- `bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb"` => 114 examples, 0 failures.
+- `make verify` PASS (2026-12-21T14:39:00Z-14:40:02Z). Summary: `tmp/verify/verify-summary.txt`.
+  - lint 161 files clean; typecheck OK.
+  - test 97 / integration 10 / isolation 7 / e2e 2 = 116 examples, 0 failures.
+  - tenantguard-audit: static 0 findings; DB 0 high/critical (LOW RLS-not-enabled only).
+  - security: Brakeman 0 (1 ignored EX-002), Bundler Audit clean, Gitleaks clean, Trivy FS clean, Trivy image actionable gate PASS (EX-003 full report shows unfixed upstream OS CVEs).
+  - build/docker-build/docs-build/benchmark/release-dry-run PASS.
+
+CI/release status at audit start: PR #1 open, mergeable CLEAN, 8/8 checks green on head `f62e6fd` (run 50821420315). This session's code fixes require commit+push+CI confirmation on the new head.
 
 ## Continuation 24b/24c evidence (this session)
 
