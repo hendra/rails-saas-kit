@@ -45,9 +45,11 @@ module Webhooks
         mapped_plan = plan_key.presence || organization.plan_key
         Billing::Service.new(organization).apply_result!(plan_key: mapped_plan, status: mapped_status, actor: nil)
         billing_event.update!(status: "processed", processed_at: Time.current, organization: organization)
+        notify_billing!(organization: organization, event_type: event_type, status: mapped_status)
       when "invoice.paid"
         organization.update!(subscription_status: "active") if organization.subscription_status != "active"
         billing_event.update!(status: "processed", processed_at: Time.current, organization: organization)
+        notify_billing!(organization: organization, event_type: event_type, status: "active")
       else
         billing_event.update!(status: "ignored", processed_at: Time.current, organization: organization)
       end
@@ -57,6 +59,23 @@ module Webhooks
       render json: { error: e.message }, status: :bad_request
     rescue ActiveRecord::RecordNotUnique
       render json: { status: "duplicate" }, status: :ok
+    end
+
+    private
+
+    def notify_billing!(organization:, event_type:, status:)
+      Notifications::Emitter.emit!(
+        organization: organization,
+        recipients: Notifications::Emitter.org_admins(organization),
+        kind: "billing.#{event_type}",
+        title: "Billing update: #{status}",
+        body: "Billing event #{event_type} was processed for #{organization.name}.",
+        actor: nil,
+        resource: organization,
+        metadata: { event_type: event_type, status: status }
+      )
+    rescue StandardError => e
+      Rails.logger.warn("billing notification failed: #{e.class}: #{e.message}")
     end
   end
 end

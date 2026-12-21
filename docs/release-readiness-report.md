@@ -1,14 +1,29 @@
 # Release Readiness Report
 
 - Version: `v0.1.0-rc.1`
-- Date: 2026-12-21 (continuation 14 browser E2E + file auth)
+- Date: 2026-12-21 (continuation 16 notification wiring; baseline includes continuation 14 E2E evidence)
 - Verdict: **NO-GO**
 
 ## Summary
 
-The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. This session added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening.
+The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs.
 
 This is **not** release-ready for `v0.1.0-rc.1` against the full spec: multiple M0-M13 requirements remain incomplete or lack end-to-end evidence.
+
+## Continuation 16 evidence (this session)
+
+Commands run (workspace Ruby 4.0.8 via rbenv; Postgres 16 at 127.0.0.1:55432):
+
+- `bundle exec rspec spec/requests/invitations_spec.rb spec/integration/billing_webhook_spec.rb spec/requests/notifications_spec.rb spec/jobs/notification_delivery_job_spec.rb --format progress` => **PASS** (20 examples, 0 failures).
+- `bundle exec rubocop` (changed files) => **PASS** (7 files inspected, no offenses).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/integration/**/*_spec.rb,spec/isolation/**/*_spec.rb,spec/system/**/*_spec.rb" --format progress` => **PASS** (86 examples, 0 failures).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/integration spec/isolation --format progress` => **PASS** (16 examples, 0 failures).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/system --format progress` => **PASS** (2 examples, 0 failures, real headless Chrome).
+
+Artifacts/code:
+- `app/services/notifications/emitter.rb` (tenant-scoped notification creation + delivery enqueue).
+- Wired: `app/controllers/invitation_acceptances_controller.rb`, `app/controllers/memberships_controller.rb`, `app/controllers/organizations_controller.rb`, `app/controllers/webhooks/billing_controller.rb`.
+- Specs: `spec/requests/invitations_spec.rb`, `spec/integration/billing_webhook_spec.rb`.
 
 ## Continuation 14 evidence (this session)
 

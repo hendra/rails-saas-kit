@@ -76,6 +76,17 @@ class OrganizationsController < ApplicationController
         metadata: { from_user_id: current_user.id, to_user_id: target_membership.user_id, to_membership_id: target_membership.id })
     end
 
+    Notifications::Emitter.emit!(
+      organization: @organization,
+      recipients: [ target_membership.user, current_user ].compact.uniq,
+      kind: "organization.ownership_transferred",
+      title: "Organization ownership transferred",
+      body: "Ownership of #{@organization.name} was transferred to #{target_membership.user.email}.",
+      actor: current_user,
+      resource: @organization,
+      metadata: { from_user_id: current_user.id, to_user_id: target_membership.user_id }
+    )
+
     redirect_to organization_memberships_path(@organization), notice: "Ownership transferred."
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
     message = e.is_a?(ActiveRecord::RecordInvalid) ? e.record.errors.full_messages.to_sentence : "Could not transfer ownership."

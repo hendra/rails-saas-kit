@@ -106,4 +106,17 @@ RSpec.describe "Invitation acceptance", type: :request do
     expect(invitation.reload.accepted?).to be(false)
     expect(organization.memberships.find_by(user: other)).to be_nil
   end
+
+  it "notifies org admins when an invitation is accepted" do
+    invitation, raw = Invitation.issue!(organization: organization, invited_by: owner, email: invitee.email, role: "member")
+
+    sign_in invitee
+    expect {
+      post accept_invitation_path(token: raw)
+    }.to change { Notification.where(organization: organization, user: owner, kind: "invitation.accepted").count }.by(1)
+
+    expect(response).to redirect_to(dashboard_path)
+    note = Notification.find_by!(organization: organization, user: owner, kind: "invitation.accepted")
+    expect(note.title).to include(invitee.email)
+  end
 end

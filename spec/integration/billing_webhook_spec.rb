@@ -44,4 +44,18 @@ RSpec.describe "Billing webhooks", type: :request do
     expect(body["status"]).to eq("ignored")
     expect(BillingEvent.where(provider_event_id: "evt_unknown")).to be_none
   end
+
+  it "creates an in-app billing notification for org admins when processed" do
+    owner = create(:user)
+    create(:membership, :owner, user: owner, organization: organization)
+    payload = { id: "evt_notify", type: "subscription.active", data: { organization_id: organization.id, plan_key: "pro", status: "active" } }
+
+    expect {
+      post_webhook(payload)
+    }.to change { Notification.where(organization: organization, user: owner, kind: "billing.subscription.active").count }.by(1)
+
+    expect(response).to have_http_status(:ok)
+    note = Notification.find_by!(organization: organization, user: owner, kind: "billing.subscription.active")
+    expect(note.title).to include("Billing update")
+  end
 end

@@ -25,6 +25,16 @@ class InvitationAcceptancesController < ApplicationController
     session[:current_organization_id] = @invitation.organization_id
     session.delete(:pending_invitation_token)
     AuditEvent.record!(action: "invitation.accepted", organization: @invitation.organization, actor: current_user, resource: @invitation, metadata: { email: @invitation.email })
+    Notifications::Emitter.emit!(
+      organization: @invitation.organization,
+      recipients: Notifications::Emitter.org_admins(@invitation.organization).where.not(id: current_user.id),
+      kind: "invitation.accepted",
+      title: "#{current_user.email} accepted an invitation",
+      body: "The invitation for #{@invitation.email} was accepted.",
+      actor: current_user,
+      resource: @invitation,
+      metadata: { email: @invitation.email }
+    )
     redirect_to dashboard_path, notice: "Invitation accepted."
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
     redirect_to authenticated_root_path, alert: "Invitation could not be accepted."

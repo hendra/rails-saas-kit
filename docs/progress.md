@@ -629,3 +629,33 @@ Base: `main` (initial commit 8673357)
 - Root cause: Selenium system tests used transactional fixtures (`use_transactional_fixtures=true`) globally; Capybara reset workaround navigated to `about:blank` but did not reliably clear cookies/session on CDP reset errors. Cross-example browser/DB state leakage made system specs order-dependent in CI.
 - Fix: `spec/support/capybara.rb` disables transactional tests for system specs and truncates app tables after each system example; reset rescue now also attempts cookie/CDP cookie clear before navigating to about:blank.
 - Local verification after fix: `bundle exec rspec spec/system/full_flow_spec.rb spec/system/smoke_spec.rb --format documentation` => 2 examples, 0 failures (ordered as full_flow then smoke).
+
+## Session update (2026-12-21, continuation 16 - notification wiring)
+
+### What was done
+- Resumed from clean pushed state (`work/release-readiness` @ `765bbe0`, PR #1 open, CI run 50793523530 all 8 checks green).
+- Closed M6 gap (notification creation/delivery wiring): added `Notifications::Emitter` (`app/services/notifications/emitter.rb`) to create tenant-scoped in-app notifications and enqueue `DeliverNotificationJob`.
+- Wired notifications into key flows:
+  - Invitation acceptance -> notifies org owners/admins (`InvitationAcceptancesController`).
+  - Membership role change/removal -> notifies affected user (`MembershipsController`).
+  - Ownership transfer -> notifies previous and new owner (`OrganizationsController`).
+  - Billing webhook processed subscription/invoice events -> notifies org admins (`Webhooks::BillingController`), with safe logging on failure.
+- Added/updated request+integration specs proving notification creation:
+  - `spec/requests/invitations_spec.rb` (acceptance notifies org admin).
+  - `spec/integration/billing_webhook_spec.rb` (processed billing event notifies org admin).
+
+### Verification (this session)
+- Targeted: `bundle exec rspec spec/requests/invitations_spec.rb spec/integration/billing_webhook_spec.rb spec/requests/notifications_spec.rb spec/jobs/notification_delivery_job_spec.rb --format progress` => **20 examples, 0 failures** (exit 0).
+- `bundle exec rubocop` on changed files => **7 files inspected, no offenses**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/integration/**/*_spec.rb,spec/isolation/**/*_spec.rb,spec/system/**/*_spec.rb" --format progress` => **86 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/integration spec/isolation --format progress` => **16 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/system --format progress` => **2 examples, 0 failures** (real headless Chrome).
+
+### Remaining gaps / blockers
+- M1-M12 still incomplete against full spec (OAuth adapter/mocks, full MFA/account lifecycle browser evidence depth, full billing state-machine/provider evidence, quota metering for members/storage/API+usage dashboard, job dead-job/retry ops evidence, real file upload direct-upload/signed-URL/Cable evidence, polished UI breadth/screenshots, admin completeness, OpenAPI validation depth/generator clean-temp-app smoke, full TenantGuard matrix/RLS evaluation, observability/OTel/metrics verification, backup-restore/fault drills, full browser E2E matrix, benchmark depth + clean-clone install proof, docker e2e against disposable stack).
+- M13: PR #1 open and CI-green on 765bbe0; no merge/tag/release/publish; branch protection/release metadata evidence not fully captured.
+- EX-002 (local Ruby 4.0.8 vs patched Docker 4.0.10) and EX-003 (unfixed upstream Debian CVEs in full Trivy image report) remain.
+
+### Next task
+- Commit/push notification wiring changes; confirm PR #1 CI green on new head.
+- Continue M6/M11 gaps: job dead-job visibility evidence, backup/restore/fault drill scripts+evidence, observability proof (structured logs/metrics/OTel), and fuller browser E2E matrix.
