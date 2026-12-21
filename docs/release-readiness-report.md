@@ -27,6 +27,11 @@ Mandatory RC gates pass (`make verify` PASS 2026-12-21T12:37:43Z) and PR #1 CI i
 - **M12 E2E/docs/packaging**: complete (RC scope). Real-browser system E2E, benchmarks script/output, Docker compose/build, docs site build, release dry-run. Evidence: `spec/system/full_flow_spec.rb`, `tmp/verify/benchmark.log`, `tmp/verify/docs-build.log`, `tmp/verify/docker-build.log`, `tmp/verify/release-dry-run.log`.
 - **M13 GitHub/release readiness**: complete (RC scope). CI workflows/templates present; PR #1 has 8/8 green on this session head (run 50805154615, ab6197b). Release publish/tag/merge remain maintainer-gated (no authorization).
 
+## Continuation 24b/24c evidence (this session)
+
+- PR #1 docs-only head `1be1457` run 50816629292 failed **e2e only** (timing flake at `spec/system/full_flow_spec.rb:209` after Edit navigation; 7/8 other checks green). Fixed by adding explicit page-ready assertions before edit/quota form fills.
+- Fix head `56f89750c26c727905dd606356766c87a914f931` (PR #1) CI run **50817641560** => **SUCCESS** (8/8 green: quality, unit, integration, isolation, e2e, security, docs, build).
+
 ## Continuation 24 evidence (this session)
 
 - Runner feedback (`Required GitHub checks exit=1`, log `.../ci-h72FaK.log`) indicated "no required checks reported on the 'work/release-readiness' branch" (runner check method issue), not a PR CI failure.

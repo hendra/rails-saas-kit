@@ -895,5 +895,8 @@ Base: `main` (initial commit 8673357)
 - `ruby -c spec/system/full_flow_spec.rb` => Syntax OK.
 - `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/system/full_flow_spec.rb --format documentation` => **PASS** (1 example, 0 failures).
 
+### Verification (final for this session)
+- PR #1 CI run **50817641560** (head `56f89750c26c727905dd606356766c87a914f931`) => **SUCCESS** (8/8 green: quality, unit, integration, isolation, e2e, security, docs, build).
+
 ### Next task
-- Commit/push this e2e flake fix, confirm PR #1 CI green on the exact new head, then stop (await maintainer decision).
+- Await maintainer decision on GO_WITH_EXCEPTIONS (EX-001/EX-002/EX-003). No merge/tag/release/publish without explicit maintainer authorization.
