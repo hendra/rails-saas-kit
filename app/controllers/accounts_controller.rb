@@ -9,9 +9,20 @@ class AccountsController < ApplicationController
   def update
     authorize :account, :update?
     @user = current_user
+    email_changing = account_params[:email].present? && account_params[:email].to_s.downcase != @user.email.to_s.downcase
+    if email_changing && !@user.valid_password?(params[:current_password].to_s)
+      @user.errors.add(:current_password, "is required to change your email")
+      return render :show, status: :unprocessable_content
+    end
+
     if @user.update(account_params)
-      AuditEvent.record!(action: "user.profile_updated", actor: current_user, metadata: { user_id: @user.id })
-      redirect_to account_path, notice: "Account updated."
+      AuditEvent.record!(action: "user.profile_updated", actor: current_user, metadata: { user_id: @user.id, email_change_requested: email_changing })
+      notice = if email_changing
+        "Account updated. Check your new email address to confirm the email change."
+      else
+        "Account updated."
+      end
+      redirect_to account_path, notice: notice
     else
       render :show, status: :unprocessable_content
     end
@@ -84,6 +95,6 @@ class AccountsController < ApplicationController
   private
 
   def account_params
-    params.require(:user).permit(:first_name, :last_name)
+    params.require(:user).permit(:first_name, :last_name, :email)
   end
 end

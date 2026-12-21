@@ -293,3 +293,40 @@ Base: `main` (initial commit 8673357)
 - Add request specs for session revocation invalidating old sessions, invitation seat-limit/concurrency edge cases, and email-change verification flow.
 - Extend TenantGuard evidence matrix and negative unsafe-code fixture; document RLS decision/evidence.
 - Run/record security scans (brakeman/bundle-audit/gitleaks/trivy) and refresh release-readiness report with actual evidence.
+
+## Session update (2026-12-21, continuation 7)
+
+### Changes made
+- Added email change flow with verification (M1): account profile form now allows email change; `AccountsController#update` requires current password when email changes, uses Devise reconfirmable flow (`unconfirmed_email`), and reports confirmation-required notice. UI shows pending reconfirmation.
+- Added request specs proving: email change rejected without current password; email change stores `unconfirmed_email` while keeping original email; reconfirmation token confirms new email.
+- Added request spec proving session revocation invalidates a previously established session cookie (real login, revoke in second session, old session cookie rejected on protected route).
+
+### Verification (this session)
+- Targeted: `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/requests/account_security_spec.rb spec/requests/auth_lifecycle_spec.rb --format progress` => **19 examples, 0 failures**.
+- Full: `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress` => **71 examples, 0 failures**.
+- `make lint` => **130 files inspected, no offenses**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 make test` => **60 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 make test-integration` => **3 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 make test-isolation` => **7 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 make tenantguard-audit` => static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled only, defense-in-depth).
+
+### Remaining gaps (still not release-ready)
+- M1: OAuth adapter/mocks, broader account lifecycle edge cases, full browser/E2E evidence.
+- M2/M3: invitation/membership race/concurrency evidence beyond current request specs, full audit coverage for all sensitive actions, admin/system-admin audit completeness.
+- M4/M5: complete billing state machine evidence, Stripe/fake adapter end-to-end flows, quota reservation atomicity/concurrency tests, usage dashboard, enforcement across jobs.
+- M6: job classes/idempotency/retry tests, notification delivery/preferences, file upload authorization tests, Action Cable decision/tests.
+- M7: polished UI flows and verified screenshots.
+- M8: admin controls and denial tests.
+- M9: OpenAPI spec generated/validated, API pagination/errors/idempotency coverage, generators.
+- M10: full TenantGuard evidence matrix (controllers/API/jobs/storage/exports/cache), negative fixture caught by TenantGuard static rules (needs config-aware scan), RLS evaluation evidence.
+- M11: threat model depth, real security scan evidence (Gitleaks/Trivy/container scans), observability, backup/restore drill, fault tests.
+- M12: full functional browser E2E against real services, benchmarks with documented numbers, docker e2e/source install/production image checks.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Devise/Rails 8.1 deprecation warnings from Devise internals remain (tracked; not app code).
+- Ruby 4.0.8 runtime CVE warning is environment-constrained (EX-002); deploy target must use patched Ruby.
+
+### Next task
+- Add quota reservation atomicity/concurrency tests and invitation/membership race evidence.
+- Add TenantGuard negative fixture that is caught by configured checks (or document static-rule limitation) and expand isolation matrix (exports/cache/jobs/storage where present).
+- Run security scans (brakeman/bundle-audit/gitleaks/trivy as available) and capture logs under `tmp/verify/`.
+- Run feasible `make verify` gates and refresh release-readiness report with actual evidence.

@@ -2,38 +2,38 @@
 
 Version: `v0.1.0-rc.1`
 Verdict: **NO-GO**
-Date: 2026-12-21 (updated continuation 5)
+Date: 2026-12-21 (updated continuation 7)
 
 ## Summary
-A working Rails SaaS Kit foundation exists on `work/release-readiness`. Core tenancy/auth/billing/API/admin primitives exist with baseline tests and TenantGuard integration. Continuation 5 fixed a real org-policy authorization bug (`ApplicationPolicy#same_org?` did not match `Organization` records), added a transactional owner-only ownership transfer flow (route/policy/controller/UI), scoped org switching to active memberships, and added request specs for ownership transfer and auth lifecycle (confirmation/lockout/unlock). Full M0-M13 scope is not complete and `make verify` has not been executed end-to-end in this session.
+A working Rails SaaS Kit foundation exists on `work/release-readiness`. Core tenancy/auth/billing/API/admin primitives exist with baseline tests and TenantGuard integration. Continuation 7 added email-change-with-verification (current-password required, Devise reconfirmable, confirmation token completes change) and a request spec proving session revocation invalidates a previously established session cookie. Full M0-M13 scope is not complete and `make verify` has not been executed end-to-end.
+
+## Evidence (continuation 7, 2026-12-21)
+- Targeted specs: 19 examples, 0 failures (`spec/requests/account_security_spec.rb`, `spec/requests/auth_lifecycle_spec.rb`).
+- Full RSpec: **71 examples, 0 failures** (`DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress`).
+- `make lint`: 130 files inspected, no offenses.
+- `make test`: 60 examples, 0 failures.
+- `make test-integration`: 3 examples, 0 failures.
+- `make test-isolation`: 7 examples, 0 failures.
+- `make tenantguard-audit`: static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled only, defense-in-depth).
+- New behavior verified: email change rejected without current password; unconfirmed email stored/original preserved; reconfirmation token confirms new email; old session cookie rejected after session revocation.
+
+## Evidence (continuation 6, 2026-12-21)
+- Invitation acceptance hardened (locked org row, pending-state recheck, invited-email match, seat-limit neutral for pending->active). Session revocation added (`sessions_invalidated_at` salt invalidation, controller + UI). 66 examples, 0 failures; lint clean; TenantGuard 0 high/critical.
 
 ## Evidence (continuation 5, 2026-12-21)
-- RSpec full suite: **65 examples, 0 failures** (`DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress`).
-- New request specs (7 examples, 0 failures): `spec/requests/ownership_transfer_spec.rb`, `spec/requests/auth_lifecycle_spec.rb`.
-- RuboCop: clean on changed Ruby files.
-- TenantGuard audit: static 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled only) (`make tenantguard-audit`).
-- Bug fix verified by tests/debug: org-scoped policies now authorize Organization records correctly; ownership transfer promotes target, demotes actor, records audit event.
+- Fixed org-policy authorization bug (`ApplicationPolicy#same_org?` for `Organization` records). Added transactional owner-only ownership transfer flow. 65 examples, 0 failures.
 
 ## Evidence (continuation 4, 2026-12-21)
-- RSpec full suite: 58 examples, 0 failures.
-- New request specs: `spec/requests/memberships_spec.rb`, `spec/requests/account_security_spec.rb`.
-- Fixes: MFA challenge signs out Warden session before redirect; invitation accept blocks suspended org; admin cannot promote to owner or modify owner; self role/removal blocked; recovery-code regeneration and deletion request require current password.
+- RSpec full suite: 58 examples, 0 failures. MFA challenge hardening; invitation suspended-org block; admin cannot promote to owner / modify owner; self role/removal blocked; recovery-code regeneration and deletion request require current password.
 
 ## Evidence (continuation 3, 2026-12-21)
-- RSpec full suite: 45 examples, 0 failures.
-- New request specs: `spec/requests/invitations_spec.rb`, `spec/requests/admin_boundary_spec.rb`, `spec/requests/quota_spec.rb`, `spec/requests/organization_switching_spec.rb`.
-- Bug fixes: API quota limit returns `project_limit_reached`; org switch allows active member target org and blocks non-member org.
+- RSpec full suite: 45 examples, 0 failures. Request specs for invitations/admin boundary/quota/org switching. Bug fixes: API quota limit response, org switch active-member scoping.
 
 ## Evidence (continuation 2, 2026-12-21)
-- RSpec full suite: 27 examples, 0 failures (before continuation 3 additions).
-- Integration: 3 examples, 0 failures. Isolation: 7 examples, 0 failures. E2E smoke: 1 example, 0 failures.
-- Zeitwerk: All is good. Brakeman: 0 warnings, 1 ignored (EX-002). Bundler Audit: no vulnerabilities.
-- Dependency updates: `image_processing` 1.14.0 -> 2.3.1, `devise` 4.9.4 -> 5.0.4.
+- RSpec 27 examples, 0 failures. Integration 3, Isolation 7, E2E smoke 1. Zeitwerk good. Brakeman 0 warnings (1 ignored EX-002). Bundler Audit clean.
 
 ## Evidence (continuation 1, 2026-12-21)
-- TenantGuard static audit: 0 findings (`--fail-on high`).
-- TenantGuard DB audit (Rails context): 0 high/critical findings; LOW findings remain for RLS not enabled.
-- Migration applied: `20261221080000_harden_billing_event_tenant_nullability.rb`.
+- TenantGuard static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled). Billing event tenant nullability hardened.
 
 ## Milestone status
 See `docs/release-status.json`. M0-M12 remain in progress; M13 remains pending. No milestone is release-complete.
@@ -44,7 +44,7 @@ See `docs/release-status.json`. M0-M12 remain in progress; M13 remains pending. 
 - CI/PR checks not confirmed for this session's final commit.
 - Gitleaks/Trivy/image scans not fully executed in this session.
 - No verified screenshots / full functional browser E2E / benchmarks evidence.
-- RLS defense-in-depth not enabled (TenantGuard LOW findings).
+- RLS defense-in-depth not enabled (TenantGuard LOW findings); decision documented in threat model.
 - Ruby runtime CVE warning (Brakeman) is environment-constrained; deployment requires patched Ruby >=4.0.10.
 
 ## Exceptions

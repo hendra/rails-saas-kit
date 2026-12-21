@@ -32,3 +32,14 @@
 - No full outbound webhook delivery pipeline.
 - No independent security audit.
 - System/browser E2E coverage is minimal.
+
+## RLS decision (defense-in-depth)
+- PostgreSQL Row-Level Security (RLS) is **not enabled** in the current schema/migrations.
+- Current primary controls: application-level tenant scoping (`Current.organization` / `current_organization`), Pundit policies/policy scopes, explicit `organization_id` foreign keys and NOT NULL constraints, composite FK (`tasks.organization_id -> projects` via `[organization_id,id]`), model validation, and request/isolation specs.
+- TenantGuard DB audit confirms 0 high/critical DB findings but reports LOW `TGDB010` (RLS not enabled) for tenant tables - this is expected given the decision.
+- Decision: defer RLS enablement until a dedicated migration designs per-table policies, non-superuser app role, transaction-scoped `SET LOCAL` tenant context, and pool/reuse tests. Enabling RLS incorrectly can break the app or give false confidence.
+- Evidence: `make tenantguard-audit` logs in `tmp/verify/` (when captured), `docs/progress.md`.
+
+## Auth/session notes (continuation 7)
+- Email change requires current password and Devise reconfirmable confirmation; original email remains active until confirmed.
+- Session revocation rotates `sessions_invalidated_at` which is included in Devise `authenticatable_salt`, invalidating existing sessions/remember cookies; current session is re-signed in.
