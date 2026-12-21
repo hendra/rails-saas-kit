@@ -18,9 +18,19 @@ TIMEOUT ?= 600
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## ' Makefile | sed 's/:.*## /: /'
 
-db-up: ## Start local Postgres
-	$(COMPOSE) up -d db
-	@for i in $$(seq 1 30); do $(COMPOSE) exec -T db pg_isready -U $${DATABASE_USERNAME} -d rails_saas_kit_development >/dev/null 2>&1 && echo "db ready" && exit 0; sleep 1; done; echo "db not ready"; exit 1
+db-up: ## Start local Postgres (or confirm existing DB is reachable)
+	@if pg_isready -h $${DATABASE_HOST} -p $${DATABASE_PORT} -U $${DATABASE_USERNAME} >/dev/null 2>&1; then \
+		echo "db already reachable at $${DATABASE_HOST}:$${DATABASE_PORT}"; \
+	else \
+		$(COMPOSE) up -d db; \
+		for i in $$(seq 1 30); do \
+			if $(COMPOSE) exec -T --interactive=false db pg_isready -U $${DATABASE_USERNAME} -d rails_saas_kit_development >/dev/null 2>&1; then \
+				echo "db ready"; exit 0; \
+			fi; \
+			sleep 1; \
+		done; \
+		echo "db not ready"; exit 1; \
+	fi
 
 db-down: ## Stop local services
 	$(COMPOSE) down

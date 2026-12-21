@@ -19,16 +19,25 @@ class OrganizationsController < ApplicationController
   def create
     @organization = Organization.new(organization_params)
     authorize @organization
-    if @organization.save
+
+    saved = false
+    ActiveRecord::Base.transaction do
+      @organization.save!
       Membership.create!(user: current_user, organization: @organization, role: "owner", status: "active", accepted_at: Time.current)
       PlanCatalog.apply!(@organization, @organization.plan_key)
       @organization.create_subscription!(plan_key: @organization.plan_key, status: "inactive", provider: "fake")
+      saved = true
+    end
+
+    if saved
       session[:current_organization_id] = @organization.id
       AuditEvent.record!(action: "organization.created", organization: @organization, actor: current_user, resource: @organization, metadata: { name: @organization.name })
       redirect_to dashboard_path, notice: "Organization created."
     else
       render :new, status: :unprocessable_entity
     end
+  rescue ActiveRecord::RecordInvalid
+    render :new, status: :unprocessable_entity
   end
 
   def switch

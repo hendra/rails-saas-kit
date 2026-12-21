@@ -34,4 +34,14 @@ RSpec.describe "Billing webhooks", type: :request do
     expect(response).to have_http_status(:ok)
     expect(BillingEvent.where(provider: "fake", provider_event_id: "evt_2").count).to eq(1)
   end
+
+  it "ignores unknown-organization events without persisting tenant-ambiguous rows" do
+    payload = { id: "evt_unknown", type: "subscription.active", data: { organization_id: 999999999, plan_key: "pro", status: "active" } }
+
+    post_webhook(payload)
+    expect(response).to have_http_status(:ok)
+    body = JSON.parse(response.body)
+    expect(body["status"]).to eq("ignored")
+    expect(BillingEvent.where(provider_event_id: "evt_unknown")).to be_none
+  end
 end

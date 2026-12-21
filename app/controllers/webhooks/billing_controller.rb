@@ -23,21 +23,21 @@ module Webhooks
         render json: { error: "invalid_event" }, status: :bad_request and return
       end
 
+      organization = Organization.find_by(id: org_id)
+      if organization.nil?
+        # Unknown tenant: do not persist a tenant-ambiguous billing event.
+        render json: { status: "ignored" }, status: :ok and return
+      end
+
       billing_event = BillingEvent.find_or_initialize_by(provider: provider, provider_event_id: event_id)
       if billing_event.persisted? && billing_event.processed_at.present?
         render json: { status: "duplicate" }, status: :ok and return
       end
 
+      billing_event.organization = organization
       billing_event.event_type = event_type
       billing_event.payload = event["data"].is_a?(Hash) ? event["data"] : {}
-      billing_event.organization_id = org_id
       billing_event.save!
-
-      organization = Organization.find_by(id: org_id)
-      if organization.nil?
-        billing_event.update!(status: "ignored", processed_at: Time.current)
-        render json: { status: "ignored" }, status: :ok and return
-      end
 
       case event_type
       when "subscription.active", "subscription.trialing", "subscription.past_due", "subscription.canceled", "subscription.ended"

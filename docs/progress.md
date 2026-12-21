@@ -48,3 +48,43 @@ Base: `main` (initial commit 8673357)
 3. `bin/setup`
 4. Read `docs/progress.md` and `docs/release-status.json`
 5. Continue with the first unfinished milestone gaps above.
+
+## Session update (2026-12-21, continuation)
+
+### Changes made
+- Fixed tenant context suspended-org redirect bug (`suspended_organization_path` needs org arg) and preferred non-suspended fallback org in `TenantContext`.
+- Made organization creation transactional (org + owner membership + plan + subscription) in `OrganizationsController`.
+- Hardened billing webhook handling: unknown-organization events are ignored without persisting tenant-ambiguous rows.
+- Fixed real TenantGuard DB HIGH findings:
+  - `billing_events.organization_id` is now NOT NULL (migration `20261221080000_harden_billing_event_tenant_nullability.rb`).
+  - `BillingEvent` now includes `TenantOwned`.
+  - `AuditEvent` classified as hybrid/global in TenantGuard config (global user/system actions may be org-less; tenant-scoped actions still carry org_id). Documented in config.
+- Added Rack::Attack baseline throttles (login, password reset, API) and wired middleware; disabled in test by default.
+- Made `make db-up` idempotent when DB is already reachable.
+- Made `scripts/tenantguard_audit.sh` report clearly when DB audit exits non-zero and fail only on high/critical findings.
+- Added integration test for unknown-org billing webhook ignoring (no tenant-ambiguous row).
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec --format progress` => 21 examples, 0 failures (includes updated integration spec).
+- `make lint` => 119 files inspected, no offenses.
+- `make tenantguard-audit` => static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled findings remain, reported).
+- `bin/rails db:migrate` + `db:schema:dump` (dev/test) => applied migration.
+
+### Remaining gaps (still not release-ready)
+- M1: full email verification/reset/MFA/session revocation/OAuth test coverage and UI flows need expansion.
+- M2/M3: invitation/membership edge cases, ownership transfer, full audit coverage, admin boundary tests.
+- M4/M5: complete billing state machine evidence, quota reservation atomicity tests, usage dashboard, plan enforcement across UI/API/jobs.
+- M6: job classes/idempotency/retry tests, notifications delivery, file upload authorization tests, Action Cable decision/tests.
+- M7: polished UI flows and verified screenshots.
+- M8: admin controls and denial tests.
+- M9: OpenAPI spec generated/validated, API pagination/errors/idempotency coverage, generators.
+- M10: full TenantGuard evidence matrix (controllers/API/jobs/storage/exports/cache), negative fixture, RLS evaluation evidence.
+- M11: threat model depth, real security scan evidence (Brakeman/Bundle Audit/Gitleaks/Trivy), observability, backup/restore drill, fault tests.
+- M12: full functional browser E2E against real services, benchmarks with documented numbers, docker e2e/source install/production image checks.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Devise/Rails 8.1 deprecation warnings come from Devise internals (not app code); track upstream.
+
+### Next task
+- Run `make verify` (or the heaviest feasible subset) and capture logs under `tmp/verify/`.
+- Add isolation/request specs for API cross-tenant writes and account/MFA flows.
+- Expand M4/M5/M10 evidence (quota + billing + TenantGuard matrix) with real tests.
