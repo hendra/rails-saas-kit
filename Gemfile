@@ -43,7 +43,7 @@ gem "thruster", require: false
 gem "opentelemetry-sdk", "~> 1.8"
 gem "opentelemetry-exporter-otlp", "~> 0.29"
 gem "opentelemetry-instrumentation-all", "~> 0.74"
-gem "prometheus-client", "~> 4.2"
+gem "prometheus-client", "~> 5.0"
 
 # Billing SDK (used only by Stripe adapter; tests use fake adapter)
 gem "stripe", "~> 13.0"
