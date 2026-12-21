@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "capybara/rspec"
 
 Capybara.server = :puma, { Silent: true }
@@ -12,6 +14,16 @@ module CapybaraChromeResetRescue
     super
   rescue Selenium::WebDriver::Error::InvalidArgumentError, Selenium::WebDriver::Error::WebDriverError
     begin
+      @browser&.manage&.delete_all_cookies
+    rescue StandardError
+      nil
+    end
+    begin
+      @browser&.execute_cdp("Network.clearBrowserCookies")
+    rescue StandardError
+      nil
+    end
+    begin
       @browser&.navigate&.to("about:blank")
     rescue StandardError
       nil
@@ -23,6 +35,11 @@ Capybara::Selenium::Driver::ChromeDriver.prepend(CapybaraChromeResetRescue)
 
 RSpec.configure do |config|
   config.before(:each, type: :system) do
+    # Selenium drives the app in a separate thread/process context; transactional
+    # fixtures are not visible there. Disable transactions for system specs and
+    # clean tables manually.
+    self.use_transactional_tests = false
+
     driver = ENV.fetch("SYSTEM_TEST_DRIVER", "headless_chrome").to_sym
     if driver == :rack_test
       driven_by :rack_test
@@ -35,5 +52,16 @@ RSpec.configure do |config|
         options.add_argument("--window-size=1400,1400")
       end
     end
+  end
+
+  config.append_after(:each, type: :system) do
+    # Keep cleanup explicit and limited to app tables (no schema tables).
+    conn = ApplicationRecord.connection
+    tables = conn.tables - %w[schema_migrations ar_internal_metadata]
+    next if tables.empty?
+    quoted = tables.map { |t| conn.quote_table_name(t) }.join(", ")
+    conn.execute("TRUNCATE TABLE #{quoted} RESTART IDENTITY CASCADE")
+  rescue StandardError => e
+    warn "system test cleanup failed: #{e.class}: #{e.message}"
   end
 end

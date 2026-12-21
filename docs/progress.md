@@ -623,3 +623,9 @@ Base: `main` (initial commit 8673357)
 - Push this session's commits to `work/release-readiness`.
 - Monitor PR #1 CI for the new head; fix any failures.
 - Continue with M6 wiring (notification creation on key flows) and M11/M12 evidence gaps.
+
+### Continuation 15 CI follow-up
+- PR CI run 50792466145 (head `88b6275`) result: 7/8 pass, **e2e failed** (`.F`, seed 16804). Failure: `spec/system/smoke_spec.rb:23` could not find field "Name" after `New project` when smoke ran after full_flow.
+- Root cause: Selenium system tests used transactional fixtures (`use_transactional_fixtures=true`) globally; Capybara reset workaround navigated to `about:blank` but did not reliably clear cookies/session on CDP reset errors. Cross-example browser/DB state leakage made system specs order-dependent in CI.
+- Fix: `spec/support/capybara.rb` disables transactional tests for system specs and truncates app tables after each system example; reset rescue now also attempts cookie/CDP cookie clear before navigating to about:blank.
+- Local verification after fix: `bundle exec rspec spec/system/full_flow_spec.rb spec/system/smoke_spec.rb --format documentation` => 2 examples, 0 failures (ordered as full_flow then smoke).
