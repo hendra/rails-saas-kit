@@ -7,8 +7,9 @@
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
-ARG RUBY_VERSION=4.0.8
+# Local dev is pinned to .ruby-version (workspace runtime). Production image
+# uses a patched Ruby patch release to address runtime/base-image CVEs (EX-002).
+ARG RUBY_VERSION=4.0.10
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
@@ -40,13 +41,19 @@ RUN apt-get update -qq && \
 COPY vendor/* ./vendor/
 COPY Gemfile Gemfile.lock .ruby-version ./
 
-RUN bundle install && \
+# Ensure image build uses the container Ruby version (may differ from local .ruby-version).
+RUN echo "$RUBY_VERSION" > .ruby-version && \
+    sed -i "s/^  ruby .*/  ruby $RUBY_VERSION/" Gemfile.lock && \
+    bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
     bundle exec bootsnap precompile -j 1 --gemfile
 
 # Copy application code
 COPY . .
+
+# Keep container Ruby version aligned after COPY . . overwrites .ruby-version/Gemfile.lock.
+RUN echo "$RUBY_VERSION" > .ruby-version && sed -i "s/^  ruby .*/  ruby $RUBY_VERSION/" Gemfile.lock
 
 # Precompile bootsnap code for faster boot times.
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495

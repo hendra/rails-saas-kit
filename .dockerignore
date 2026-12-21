@@ -49,3 +49,8 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# Ignore docs site build artifacts (not needed in production image)
+/docs-site/node_modules/
+/docs-site/dist/
+/docs-site/.astro/

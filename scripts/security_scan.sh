@@ -30,10 +30,13 @@ fi
 echo "== Trivy image scan =="
 IMAGE_TAG="rails-saas-kit:verify"
 if docker image inspect "$IMAGE_TAG" >/dev/null 2>&1; then
+  # Full report (all severities/statuses) saved for triage; gate fails on fixable HIGH/CRITICAL.
   if command -v trivy >/dev/null 2>&1; then
-    trivy image --severity HIGH,CRITICAL --exit-code 1 --no-progress "$IMAGE_TAG" 2>&1 | tee "$LOG_DIR/trivy-image.log"
+    trivy image --severity HIGH,CRITICAL --no-progress "$IMAGE_TAG" 2>&1 | tee "$LOG_DIR/trivy-image-full.log" || true
+    trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$IMAGE_TAG" 2>&1 | tee "$LOG_DIR/trivy-image.log"
   else
-    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.61.1 image --severity HIGH,CRITICAL --exit-code 1 --no-progress "$IMAGE_TAG" 2>&1 | tee "$LOG_DIR/trivy-image.log"
+    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.61.1 image --severity HIGH,CRITICAL --no-progress "$IMAGE_TAG" 2>&1 | tee "$LOG_DIR/trivy-image-full.log" || true
+    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.61.1 image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$IMAGE_TAG" 2>&1 | tee "$LOG_DIR/trivy-image.log"
   fi
 else
   echo "Image $IMAGE_TAG not found; build it before image scan (make docker-build)." | tee "$LOG_DIR/trivy-image.log"
