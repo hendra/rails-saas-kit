@@ -890,7 +890,8 @@ Base: `main` (initial commit 8673357)
 ### Changes made
 - PR #1 CI run 50816629292 (head `1be1457`, docs-only) failed in `e2e` only: `spec/system/full_flow_spec.rb:209` (`fill_in "Name", with: "Launch plan v2"`) not found after Edit navigation (timing flake; 7/8 green).
 - PR #1 CI run 50818647079 (head `2338455`, docs-only) failed in `e2e` only: `switch_to_org` could not find Beta Co card (`.rounded-xl`) after `visit organizations_path` (timing flake; 7/8 green).
-- Hardened `spec/system/full_flow_spec.rb` for the flake class: explicit page-ready assertions before edit/quota form fills, `expect(page).to have_field("Email")` on sign-in, `expect(page).to have_button("Sign out")` before sign-out, and `expect(page).to have_content("Organizations"/name)` before org-switch card lookup.
+- PR #1 CI run 50819698732 (head `323dece`) failed in `e2e` only: `Accept invitation` button not found after visiting invite URL (timing flake; 7/8 green).
+- Hardened `spec/system/full_flow_spec.rb` for the flake class: explicit page-ready assertions before edit/quota form fills, sign-in field wait, sign-out button wait, org-switch content waits, and invite-accept button wait.
 
 ### Verification (this session)
 - `ruby -c spec/system/full_flow_spec.rb` => Syntax OK.
@@ -898,4 +899,4 @@ Base: `main` (initial commit 8673357)
 - PR #1 CI run **50817641560** (head `56f8975`) => **SUCCESS** (8/8 green). Runs 50816629292/50818647079 failed e2e only (flakes, now hardened).
 
 ### Next task
-- Push this hardening commit and confirm PR #1 CI green on the exact new head; then await maintainer decision (no merge/tag/release/publish).
+- Push this hardening commit and confirm PR #1 CI green on the exact new head; then await maintainer decision (no merge/tag/release/publish). If e2e flakes recur, harden the specific failing step only.

@@ -148,6 +148,7 @@ RSpec.describe "Full SaaS browser flow", type: :system do
     perform_browser_sign_in(email: member_email, password: password)
     expect(page).to have_no_content("Invalid Email or password")
     visit invite_url
+    expect(page).to have_button("Accept invitation")
     click_button "Accept invitation"
     expect(page).to have_content("Invitation accepted")
     expect(page).to have_content("Acme Co")
