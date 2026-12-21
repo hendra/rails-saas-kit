@@ -30,8 +30,8 @@ RSpec.describe TenantResourceGenerator, type: :generator do
       expect(migration_content).to include("add_index :widgets, [ :organization_id, :created_at ]")
 
       model_content = File.read(model)
-      expect(model_content).to include("belongs_to :organization")
-      expect(model_content).to include("scope :for_organization")
+      expect(model_content).to include("include TenantOwned")
+      # TenantOwned provides belongs_to :organization + tenant scope/validation.
 
       policy_content = File.read(policy)
       expect(policy_content).to include("class WidgetPolicy < ApplicationPolicy")

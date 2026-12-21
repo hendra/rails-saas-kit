@@ -37,3 +37,7 @@ config/credentials/*.key
 
 # Vendor
 /vendor/bundle
+
+# Runner artifacts (local only)
+/scripts/autonomous-rails-saas-kit.sh
+/scripts/rails-saas-kit-prompt.md

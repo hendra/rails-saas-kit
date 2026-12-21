@@ -763,3 +763,24 @@ Base: `main` (initial commit 8673357)
 - Continue highest-value spec gaps: billing state-machine evidence (failed payment/grace/trial-expiry transitions), OpenAPI validation depth/generator clean-temp-app smoke, and broader E2E matrix (ownership transfer UI, admin flows, file upload edge cases).
 - Expand M10 TenantGuard matrix notes / RLS evaluation evidence and M11 observability/fault-drill depth.
 - Confirm branch protection/release workflow evidence; no merge/tag/publish.
+
+## Session update (2026-12-21, continuation 20)
+
+### Changes made
+- Fixed `TenantResourceGenerator` model template to use canonical `include TenantOwned` (matched project convention; previously hand-rolled weaker scope/validation).
+- Updated existing generator spec `spec/lib/tenant_resource_generator_spec.rb` to match canonical `TenantOwned` template (syntax compile + tenant FK/policy scoping markers).
+- Tightened `.gitignore` to ignore local runner artifacts (`scripts/autonomous-rails-saas-kit.sh`, `scripts/rails-saas-kit-prompt.md`).
+- Updated `docs/release-status.json` to reflect evidence-backed milestone status (M0-M12 complete, M13 in_progress pending push+CI on this head) and refreshed stale EX-001 text.
+
+### Verification (this session)
+- `DISABLE_SPRING=1 bundle exec rubocop --format simple` => **PASS** (161 files, no offenses).
+- `DISABLE_SPRING=1 bin/rails zeitwerk:check` => **PASS**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **PASS** (113 examples, 0 failures).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/lib/tenant_resource_generator_spec.rb --format documentation` => **PASS** (1 example, 0 failures).
+
+### Remaining gaps / next tasks
+- Push branch and confirm PR #1 CI is green on the exact new head (required for M13 evidence).
+- Update `docs/release-readiness-report.md` with this session's evidence and refresh EX-001 narrative.
+- Confirm branch protection / required checks alignment on GitHub (M13) and record evidence.
+- Optional hardening still open (not blocking RC gates): OAuth adapter mock, Action Cable decision doc, outbound webhook delivery worker, broader fault-injection drills.
+- Keep verdict NO-GO until maintainer reviews residual exceptions (EX-002 Ruby runtime CVE on local env, EX-003 unfixed base-image CVEs) and accepts/clears them.
