@@ -810,3 +810,6 @@ Base: `main` (initial commit 8673357)
 
 ### Next task
 - Run lint/typecheck/non-system tests for touched files, commit, push, watch CI for exact head, then update report/status with final CI evidence.
+
+### CI confirmation (continuation 21)
+- Pushed `6fcbd80` to `work/release-readiness` (PR #1). GitHub Actions run 50808114453 completed **success** on exact head `6fcbd805ef1ac0fff0d4c4bb6461334094c9bae4` (8/8 checks green).
