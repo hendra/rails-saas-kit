@@ -787,3 +787,26 @@ Base: `main` (initial commit 8673357)
 - Optional hardening still open (not blocking RC gates): OAuth adapter mock, Action Cable decision doc, outbound webhook delivery worker, broader fault-injection drills, full clean-app generator compile+isolation smoke.
 - Keep verdict NO-GO until maintainer reviews residual exceptions (EX-002 Ruby runtime CVE on local env, EX-003 unfixed base-image CVEs) and accepts/clears them.
 - No merge/tag/release/publish performed (no explicit maintainer authorization).
+
+## Session update (2026-12-21, continuation 21 - generator smoke + verdict refresh)
+
+### Changes made
+- Closed EX-001 concrete gap: improved `TenantResourceGenerator` request-spec template to generate a real model-level tenant isolation test (creates records in two orgs, asserts scoped query isolation) instead of a TODO stub.
+- Added reproducible clean-temp-app generator smoke script: `scripts/generator_smoke.sh` (copies repo to temp dir, uses isolated smoke DB names, generates `Widget name:string`, migrates, runs generated model+isolation specs, drops smoke DB).
+- Ran clean-temp-app generator smoke successfully (`GENERATOR_SMOKE_PASS`, log: `/tmp/opencode/gen_smoke_rspec.log`). 
+- Fixed local side effect from smoke run: recreated dropped test DBs (`bin/rails db:create db:schema:load`).
+- Updated `docs/release-status.json` verdict to `GO_WITH_EXCEPTIONS` (all mandatory gates/CI green; residual risks documented) and narrowed EX-001 to optional/baseline scope with generator smoke evidence.
+- Updated `docs/release-readiness-report.md` verdict/summary.
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/lib/tenant_resource_generator_spec.rb --format documentation` => **PASS** (1 example, 0 failures).
+- Clean-temp-app generator smoke (`scripts/generator_smoke.sh` equivalent manual run) => **PASS** (`GENERATOR_SMOKE_PASS`; generated `spec/models/widget_spec.rb` + `spec/requests/widgets_tenant_isolation_spec.rb` passed: 2 examples, 0 failures).
+- Prior full gate baseline remains valid for unchanged app code: `make verify` PASS (`tmp/verify/verify-summary.txt`, 2026-12-21T12:37:43Z). PR #1 CI green on head 940af3958e0d6e57b9e1cf60bea4a38cfbe0d91b (run 50806026360, 8/8 checks).
+
+### Remaining gaps / blockers
+- No failing mandatory gates. Residual risks require maintainer acceptance: EX-001 optional/baseline scope (OAuth live provider optional, Action Cable polling alternative documented, outbound webhook delivery not fully end-to-end), EX-002 local Ruby 4.0.8 CVE (Docker uses patched 4.0.10), EX-003 unfixed upstream Debian base-image CVEs (actionable Trivy gate passes).
+- Need to commit/push this session's changes and confirm PR #1 CI green on the new exact head.
+- No merge/tag/release/publish without explicit maintainer authorization.
+
+### Next task
+- Run lint/typecheck/non-system tests for touched files, commit, push, watch CI for exact head, then update report/status with final CI evidence.

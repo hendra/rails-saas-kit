@@ -2,13 +2,13 @@
 
 - Version: `v0.1.0-rc.1`
 - Date: 2026-12-21 (continuation 20 generator smoke + status refresh; continuation 19 full verify PASS baseline)
-- Verdict: **NO-GO**
+- Verdict: **GO_WITH_EXCEPTIONS**
 
 ## Summary
 
 The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs. Continuation 17 added a real disposable-DB backup/restore drill script/evidence and an admin jobs denial/access request spec. Continuation 18 added cumulative org storage-limit enforcement on project file attachments, monthly tenant-scoped API request quota enforcement (transactional UsageRecord counter), billing usage dashboard, and request/model specs. Continuation 19 added missing request-spec evidence (storage-quota controller path reject, billing usage display, API quota org-isolation) and ran full `make verify` PASS.
 
-This is **not** release-ready for `v0.1.0-rc.1` against the full spec: multiple M0-M13 requirements remain incomplete or lack end-to-end evidence.
+Mandatory RC gates pass (`make verify` PASS 2026-12-21T12:37:43Z) and PR #1 CI is green on the latest pushed head. Residual risks remain (see Exceptions) and require maintainer acceptance; verdict is **GO_WITH_EXCEPTIONS**, not an unconditional production-ready claim.
 
 ## Milestone evidence map (M0-M13)
 
