@@ -2,7 +2,9 @@ class Users::SessionsController < Devise::SessionsController
   def create
     self.resource = warden.authenticate!(auth_options)
     if resource.otp_required_for_sign_in?
-      sign_out(resource)
+      # Fully clear authenticated session before MFA challenge.
+      warden.logout(resource_name)
+      @current_user = nil
       session[:mfa_user_id] = resource.id
       session[:mfa_remember] = params.dig(:user, :remember_me) == "1"
       redirect_to users_mfa_path

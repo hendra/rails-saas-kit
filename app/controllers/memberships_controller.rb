@@ -8,9 +8,12 @@ class MembershipsController < ApplicationController
   def update
     @membership = policy_scope(Membership).find(params[:id])
     authorize @membership
-    role = params.require(:membership)[:role]
+    role = params.require(:membership)[:role].to_s
     unless Membership::ROLES.include?(role)
       redirect_to organization_memberships_path(current_organization), alert: "Invalid role." and return
+    end
+    if role == "owner" && !Current.membership&.owner?
+      redirect_to organization_memberships_path(current_organization), alert: "Only owners can assign the owner role." and return
     end
     @membership.update!(role: role)
     AuditEvent.record!(action: "membership.role_changed", resource: @membership, metadata: { user_id: @membership.user_id, role: role })

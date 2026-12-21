@@ -52,6 +52,9 @@ class AccountsController < ApplicationController
     unless current_user.otp_required_for_sign_in?
       redirect_to account_path, alert: "Enable MFA first." and return
     end
+    unless current_user.valid_password?(params[:current_password].to_s)
+      redirect_to account_path, alert: "Current password is required to regenerate recovery codes." and return
+    end
     @recovery_codes = current_user.enable_mfa!
     AuditEvent.record!(action: "user.mfa.recovery_codes_regenerated", actor: current_user, metadata: { user_id: current_user.id })
     render :recovery_codes
@@ -59,6 +62,9 @@ class AccountsController < ApplicationController
 
   def request_deletion
     authorize :account, :update?
+    unless current_user.valid_password?(params[:current_password].to_s)
+      redirect_to account_path, alert: "Current password is required to request account deletion." and return
+    end
     current_user.update!(deletion_requested_at: Time.current)
     AuditEvent.record!(action: "user.deletion_requested", actor: current_user, metadata: { user_id: current_user.id })
     redirect_to account_path, notice: "Account deletion requested."

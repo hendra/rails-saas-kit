@@ -45,11 +45,17 @@ class Invitation < ApplicationRecord
 
   def accept!(user)
     raise ActiveRecord::RecordInvalid, self unless pending?
+    raise ActiveRecord::RecordInvalid, self if organization.suspended?
+
     transaction do
-      membership = organization.memberships.find_or_initialize_by(user: user)
+      membership = organization.memberships.lock.find_or_initialize_by(user: user)
       if membership.persisted? && membership.active?
         # already a member
       else
+        if organization.at_seat_limit? && !membership.persisted?
+          errors.add(:base, "Seat limit reached for current plan")
+          raise ActiveRecord::RecordInvalid, self
+        end
         membership.role = role
         membership.status = "active"
         membership.invited_at = created_at

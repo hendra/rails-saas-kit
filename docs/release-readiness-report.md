@@ -2,15 +2,20 @@
 
 Version: `v0.1.0-rc.1`
 Verdict: **NO-GO**
-Date: 2026-12-21 (updated continuation 3)
+Date: 2026-12-21 (updated continuation 4)
 
 ## Summary
-A working Rails SaaS Kit foundation exists on `work/release-readiness`. Core tenancy/auth/billing/API/admin primitives exist with baseline tests and TenantGuard integration. Continuation 3 fixed two real bugs (API project quota limit response fell through to validation error; organization switch was denied by policy same-org check) and added request-spec evidence for invitations, admin boundary, quota enforcement, and org switching. The full M0-M13 scope is not complete and `make verify` has not been executed end-to-end in this session.
+A working Rails SaaS Kit foundation exists on `work/release-readiness`. Core tenancy/auth/billing/API/admin primitives exist with baseline tests and TenantGuard integration. Continuation 4 hardened MFA session handling (prevents half-authenticated session), invitation acceptance (suspended-org/seat-limit guard), membership role management (self-action and owner-role escalation guards), and sensitive account reauthentication. New request specs cover membership protection and account security/MFA/password-reset flows. The full M0-M13 scope is not complete and `make verify` has not been executed end-to-end in this session.
+
+## Evidence (continuation 4, 2026-12-21)
+- RSpec full suite: **58 examples, 0 failures** (`DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress`).
+- New request specs (13 examples, 0 failures): `spec/requests/memberships_spec.rb`, `spec/requests/account_security_spec.rb`.
+- RuboCop: **127 files inspected, no offenses** (`make lint`).
+- Fixes verified by tests/code: MFA challenge signs out Warden session before redirect; invitation accept blocks suspended org; admin cannot promote to owner or modify owner; self role/removal blocked; recovery-code regeneration and deletion request require current password.
 
 ## Evidence (continuation 3, 2026-12-21)
-- RSpec full suite: **45 examples, 0 failures** (`DISABLE_SPRING=1 DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit bundle exec rspec --format progress`).
+- RSpec full suite: 45 examples, 0 failures.
 - New request specs (18 examples, 0 failures): `spec/requests/invitations_spec.rb`, `spec/requests/admin_boundary_spec.rb`, `spec/requests/quota_spec.rb`, `spec/requests/organization_switching_spec.rb`.
-- RuboCop: **124 files inspected, no offenses** (`bundle exec rubocop`).
 - Bug fixes verified by tests: API quota limit returns `project_limit_reached`; org switch allows active member target org and blocks non-member org.
 
 ## Evidence (continuation 2, 2026-12-21)

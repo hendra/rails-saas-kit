@@ -168,3 +168,42 @@ Base: `main` (initial commit 8673357)
 - Add request specs for account/MFA/password reset flows and membership role/last-owner protections.
 - Add concurrency/atomicity evidence for quota/invitations and extend TenantGuard matrix.
 - Run security scans (brakeman/bundle-audit/gitleaks/trivy) and refresh release-readiness report.
+
+## Session update (2026-12-21, continuation 4)
+
+### Changes made
+- Fixed MFA sign-in flow: `Users::SessionsController` now explicitly logs out the Warden session (`warden.logout`) before setting MFA challenge state, preventing a half-authenticated session when OTP is required.
+- Hardened invitation acceptance: `Invitation#accept!` now blocks suspended organizations and re-checks seat limit for new (not-yet-persisted) memberships inside a locked transaction.
+- Hardened membership management:
+  - `MembershipPolicy` now blocks self-role/self-removal actions and prevents admins from updating/removing owner memberships.
+  - `MembershipsController#update` now blocks non-owners from assigning the `owner` role.
+- Added reauthentication guards for sensitive account actions: `regenerate_recovery_codes` and `request_deletion` require current password (disable MFA already did).
+- Added request specs:
+  - `spec/requests/memberships_spec.rb` (last-owner/self-action protection, admin cannot promote to owner or modify owner).
+  - `spec/requests/account_security_spec.rb` (password reset valid/invalid token, MFA challenge+verify+invalid+recovery-code reuse, sensitive account action reauth).
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/requests/memberships_spec.rb spec/requests/account_security_spec.rb --format progress` => **13 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --format progress` => **58 examples, 0 failures**.
+- `make lint` => **127 files inspected, no offenses**.
+
+### Remaining gaps (still not release-ready)
+- M1: confirm full account lifecycle coverage (email confirmation flow, lockout, session revocation UI/controls), OAuth adapter/mocks, and more edge-case tests.
+- M2/M3: ownership transfer flow, membership/invitation race/concurrency evidence, full audit coverage across actions, admin/system-admin boundary hardening.
+- M4/M5: complete billing state machine evidence, Stripe/fake adapter end-to-end flows, quota reservation atomicity/concurrency tests, usage dashboard, enforcement across jobs.
+- M6: job classes/idempotency/retry tests, notification delivery/preferences, file upload authorization tests, Action Cable decision/tests.
+- M7: polished UI flows and verified screenshots.
+- M8: admin controls and denial tests.
+- M9: OpenAPI spec generated/validated, API pagination/errors/idempotency coverage, generators.
+- M10: full TenantGuard evidence matrix (controllers/API/jobs/storage/exports/cache), negative fixture, RLS evaluation evidence.
+- M11: threat model depth, real security scan evidence (Gitleaks/Trivy/container scans), observability, backup/restore drill, fault tests.
+- M12: full functional browser E2E against real services, benchmarks with documented numbers, docker e2e/source install/production image checks.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Devise/Rails 8.1 deprecation warnings from Devise internals remain (tracked; not app code).
+- Ruby 4.0.8 runtime CVE warning is environment-constrained (EX-002); deploy target must use patched Ruby.
+
+### Next task
+- Run `make tenantguard-audit` and a feasible `make verify` subset (or full if stable) and capture logs under `tmp/verify/`.
+- Add request specs for session revocation/account lockout/email confirmation and membership/invitation concurrency edge cases.
+- Extend TenantGuard evidence matrix and negative fixture; document RLS decision/evidence.
+- Run/record security scans and refresh release-readiness report with actual evidence.

@@ -1,7 +1,19 @@
 class MembershipPolicy < ApplicationPolicy
   def index? = active_member?
-  def update? = manage? && same_org?
-  def destroy? = manage? && same_org?
+
+  def update?
+    return false unless active_member? && same_org?
+    return false if record.user_id == ctx.user.id
+    return true if ctx.owner?
+    ctx.admin? && !record.owner?
+  end
+
+  def destroy?
+    return false unless active_member? && same_org?
+    return false if record.user_id == ctx.user.id
+    return true if ctx.owner?
+    ctx.admin? && !record.owner?
+  end
 
   class Scope < ApplicationPolicy::Scope
     def resolve
