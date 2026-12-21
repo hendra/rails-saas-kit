@@ -330,3 +330,33 @@ Base: `main` (initial commit 8673357)
 - Add TenantGuard negative fixture that is caught by configured checks (or document static-rule limitation) and expand isolation matrix (exports/cache/jobs/storage where present).
 - Run security scans (brakeman/bundle-audit/gitleaks/trivy as available) and capture logs under `tmp/verify/`.
 - Run feasible `make verify` gates and refresh release-readiness report with actual evidence.
+
+## Session update (2026-12-21, continuation 8)
+
+### Changes made
+- Fixed missing tenant-owned model classes: added `app/models/idempotency_key.rb`, `app/models/webhook_endpoint.rb`, `app/models/webhook_delivery.rb`. Schema/tables and Organization associations already existed; missing classes caused association/model resolution failures (e.g. org destroy/idempotency paths).
+- Added `spec/integration/tenantguard_negative_fixture_spec.rb`: runs real TenantGuard static analyzer against `spec/fixtures/tenantguard_unsafe/unsafe_projects_controller.rb` and asserts it detects unsafe unscoped patterns (TG001/high). This is automated negative-fixture evidence for M10.
+- Added `spec/integration/quota_concurrency_spec.rb`: proves row-locked org transaction prevents project creation beyond plan limit under concurrent attempts (2 threads, limit 1 => exactly 1 created).
+- Surgically cleaned leftover test rows created by an interrupted failed concurrency-spec run.
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/integration/tenantguard_negative_fixture_spec.rb spec/integration/quota_concurrency_spec.rb --format doc` => 2 examples, 0 failures.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec --format progress` => **73 examples, 0 failures**.
+- `bundle exec rubocop app/models/idempotency_key.rb app/models/webhook_endpoint.rb app/models/webhook_delivery.rb spec/integration/tenantguard_negative_fixture_spec.rb spec/integration/quota_concurrency_spec.rb` => no offenses.
+
+### Gaps (still not release-ready)
+- M1: OAuth adapter/mocks not implemented; session revocation exists but broader device/session UX/policy still limited.
+- M2/M3: ownership-transfer/membership/invitation race evidence still thin beyond current request specs; full audit coverage matrix incomplete.
+- M4/M5: billing state machine/provider evidence incomplete; quota coverage exists for projects but not full members/storage/API-request metering matrix; no usage dashboard.
+- M6-M9: jobs/notifications/files/Action Cable/API docs+OpenAPI+generators/webhooks incomplete.
+- M10: negative fixture now has automated proof; full TenantGuard isolation matrix (jobs/storage/exports/cache/admin/API) still incomplete.
+- M11: full security scans/observability/backup-restore/fault tests not fully evidenced in this session.
+- M12: full functional browser E2E, benchmarks with documented numbers, docker e2e/source install/production image checks not fully evidenced.
+- M13: PR checks/branch protection/release workflow evidence not confirmed.
+- Ruby 4.0.8 CVE warning remains environment-constrained (EX-002).
+
+### Next task
+- Run targeted verification gates (lint/typecheck/unit/integration/isolation/tenantguard-audit) and capture logs; attempt heavier gates (`security`, `docs-build`, `docker-build`) as environment allows.
+- Add missing model/spec coverage for API idempotency key behavior and webhook endpoint model constraints.
+- Expand isolation matrix for API/membership/invitation/ownership-transfer race cases.
+- Continue M4-M9 implementation gaps (billing/quotas/jobs/notifications/API/OpenAPI/generators) with tests.

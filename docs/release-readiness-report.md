@@ -2,10 +2,17 @@
 
 Version: `v0.1.0-rc.1`
 Verdict: **NO-GO**
-Date: 2026-12-21 (updated continuation 7)
+Date: 2026-12-21 (updated continuation 8)
 
 ## Summary
 A working Rails SaaS Kit foundation exists on `work/release-readiness`. Core tenancy/auth/billing/API/admin primitives exist with baseline tests and TenantGuard integration. Continuation 7 added email-change-with-verification (current-password required, Devise reconfirmable, confirmation token completes change) and a request spec proving session revocation invalidates a previously established session cookie. Full M0-M13 scope is not complete and `make verify` has not been executed end-to-end.
+
+## Evidence (continuation 8, 2026-12-21)
+- Fixed missing tenant-owned model classes `IdempotencyKey`, `WebhookEndpoint`, `WebhookDelivery` (schema/associations existed; missing classes were a real runtime bug for idempotency/org-destroy paths).
+- Added automated TenantGuard negative-fixture proof: `spec/integration/tenantguard_negative_fixture_spec.rb` scans `spec/fixtures/tenantguard_unsafe/unsafe_projects_controller.rb` with real TenantGuard analyzer and asserts TG001/high is reported.
+- Added quota concurrency proof: `spec/integration/quota_concurrency_spec.rb` (2 threads, project limit 1) => exactly 1 project created.
+- Verification: targeted new specs 2 examples, 0 failures; full RSpec **73 examples, 0 failures**; rubocop clean on changed files.
+- Not run this session: full `make verify`, Docker image build/e2e, gitleaks/trivy scans, docs build, benchmark, full browser E2E matrix, CI confirmation.
 
 ## Evidence (continuation 7, 2026-12-21)
 - Targeted specs: 19 examples, 0 failures (`spec/requests/account_security_spec.rb`, `spec/requests/auth_lifecycle_spec.rb`).
