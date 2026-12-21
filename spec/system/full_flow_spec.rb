@@ -52,8 +52,10 @@ RSpec.describe "Full SaaS browser flow", type: :system do
   end
 
   it "covers signup/verify, MFA, org/invite/role denial, CRUD/quota, billing/webhook, notifications, files, API keys, admin denial, logout" do
-    owner_email = "owner@example.com"
-    member_email = "member@example.com"
+    ActionMailer::Base.deliveries.clear
+    suffix = SecureRandom.hex(4)
+    owner_email = "owner+#{suffix}@example.com"
+    member_email = "member+#{suffix}@example.com"
     password = "Password123!"
 
     # --- Signup + email verification ---
