@@ -32,13 +32,17 @@
     <p class="mb-4 text-sm text-slate-600">Protect your account with a TOTP authenticator app.</p>
     <% if @user.otp_required_for_sign_in? %>
       <p class="mb-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">MFA is enabled.</p>
-      <div class="flex flex-wrap gap-2">
-        <%= button_to "Regenerate recovery codes", regenerate_recovery_codes_account_path, method: :post, class: "rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" %>
-      </div>
+      <%= form_with url: regenerate_recovery_codes_account_path, method: :post, class: "flex items-end gap-2" do %>
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Current password</label>
+          <%= password_field_tag :current_password, nil, class: "mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm", autocomplete: "current-password" %>
+        </div>
+        <%= submit_tag "Regenerate recovery codes", class: "rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" %>
+      <% end %>
       <%= form_with url: disable_mfa_account_path, method: :post, class: "mt-4 flex items-end gap-2" do %>
         <div>
           <label class="block text-sm font-medium text-slate-700">Current password</label>
-          <%= password_field_tag :current_password, nil, class: "mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm" %>
+          <%= password_field_tag :current_password, nil, class: "mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm", autocomplete: "current-password" %>
         </div>
         <%= submit_tag "Disable MFA", class: "rounded-md border border-rose-300 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50" %>
       <% end %>
@@ -60,9 +64,27 @@
     <% end %>
   </div>
 
+  <div class="rounded-xl border border-slate-200 bg-white p-6">
+    <h2 class="mb-2 text-lg font-semibold text-slate-900">Sessions</h2>
+    <p class="mb-4 text-sm text-slate-600">Revoke all existing sessions (including this one on other browsers/devices) and keep this session active.</p>
+    <%= form_with url: revoke_sessions_account_path, method: :post, class: "flex items-end gap-2" do %>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Current password</label>
+        <%= password_field_tag :current_password, nil, class: "mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm", autocomplete: "current-password" %>
+      </div>
+      <%= submit_tag "Revoke other sessions", class: "rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50", data: { turbo_confirm: "Revoke all other sessions?" } %>
+    <% end %>
+  </div>
+
   <div class="rounded-xl border border-rose-200 bg-white p-6">
     <h2 class="mb-2 text-lg font-semibold text-slate-900">Danger zone</h2>
     <p class="mb-4 text-sm text-slate-600">Request account deletion. This marks your account for deletion review.</p>
-    <%= button_to "Request account deletion", request_deletion_account_path, method: :post, data: { turbo_confirm: "Request account deletion?" }, class: "rounded-md border border-rose-300 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50" %>
+    <%= form_with url: request_deletion_account_path, method: :post, class: "flex items-end gap-2" do %>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Current password</label>
+        <%= password_field_tag :current_password, nil, class: "mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm", autocomplete: "current-password" %>
+      </div>
+      <%= submit_tag "Request account deletion", class: "rounded-md border border-rose-300 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50", data: { turbo_confirm: "Request account deletion?" } %>
+    <% end %>
   </div>
 </div>

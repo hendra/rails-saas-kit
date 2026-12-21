@@ -260,3 +260,36 @@ Base: `main` (initial commit 8673357)
 - Add quota atomicity/concurrency and invitation/membership race specs.
 - Extend TenantGuard evidence matrix and negative fixture.
 - Run feasible `make verify` gates and capture logs under `tmp/verify/`.
+## Session update (2026-12-21, continuation 6)
+
+### Changes made
+- Fixed invitation acceptance race/logic bug: `Invitation#accept!` now locks the organization row (`with_lock`), re-checks pending state inside lock, validates invited email matches the accepting user (defense-in-depth), and only blocks when active members already fill seat limit (pending->active acceptance is seat-neutral). Also fixed a bug where a new membership (DB default status "active" but not persisted) was treated as "already active" and never saved.
+- Added session revocation (M1): `users.sessions_invalidated_at` column + migration, `User#revoke_sessions!` and `authenticatable_salt` override invalidate existing sessions/remember-me tokens; `AccountsController#revoke_sessions` requires current password, revokes sessions, re-signs current user, and audits `user.sessions_revoked`; route and account UI added.
+- Fixed account security UI consistency: regenerate-recovery-codes and request-deletion forms now send current password (matching controller reauth requirements); added "Sessions" section to account page.
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **66 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/requests/invitations_spec.rb spec/requests/account_security_spec.rb spec/requests/ownership_transfer_spec.rb spec/requests/auth_lifecycle_spec.rb --format progress` => **26 examples, 0 failures** (targeted).
+- `make lint` => **130 files inspected, no offenses**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 make tenantguard-audit` => static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled findings only, expected/defense-in-depth).
+
+### Remaining gaps (still not release-ready)
+- M1: session revocation added; still need broader account lifecycle coverage (email change verification flow, OAuth adapter/mocks, session timeout/expiry policy, more edge cases), and full system/browser evidence.
+- M2/M3: ownership transfer exists; still need more invitation/membership race/concurrency evidence, full audit coverage across all sensitive actions, admin/system-admin boundary hardening.
+- M4/M5: complete billing state machine evidence, Stripe/fake adapter end-to-end flows, quota reservation atomicity/concurrency tests, usage dashboard, enforcement across jobs.
+- M6: job classes/idempotency/retry tests, notification delivery/preferences, file upload authorization tests, Action Cable decision/tests.
+- M7: polished UI flows and verified screenshots.
+- M8: admin controls and denial tests.
+- M9: OpenAPI spec generated/validated, API pagination/errors/idempotency coverage, generators.
+- M10: full TenantGuard evidence matrix (controllers/API/jobs/storage/exports/cache), negative fixture, RLS evaluation evidence.
+- M11: threat model depth, real security scan evidence (Gitleaks/Trivy/container scans), observability, backup/restore drill, fault tests.
+- M12: full functional browser E2E against real services, benchmarks with documented numbers, docker e2e/source install/production image checks.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Devise/Rails 8.1 deprecation warnings from Devise internals remain (tracked; not app code).
+- Ruby 4.0.8 runtime CVE warning is environment-constrained (EX-002); deploy target must use patched Ruby.
+
+### Next task
+- Run feasible `make verify` gates (or targeted subset) and capture logs under `tmp/verify/`.
+- Add request specs for session revocation invalidating old sessions, invitation seat-limit/concurrency edge cases, and email-change verification flow.
+- Extend TenantGuard evidence matrix and negative unsafe-code fixture; document RLS decision/evidence.
+- Run/record security scans (brakeman/bundle-audit/gitleaks/trivy) and refresh release-readiness report with actual evidence.

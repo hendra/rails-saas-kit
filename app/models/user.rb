@@ -74,4 +74,13 @@ class User < ApplicationRecord
     return nil unless organization
     memberships.find_by(organization_id: organization.id)
   end
+
+  # Invalidate all existing sessions/remember-me tokens by changing the salt.
+  def revoke_sessions!
+    update!(sessions_invalidated_at: Time.current)
+  end
+
+  def authenticatable_salt
+    "#{super}#{sessions_invalidated_at&.utc&.to_i}"
+  end
 end

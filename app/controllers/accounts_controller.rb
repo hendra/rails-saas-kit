@@ -70,6 +70,17 @@ class AccountsController < ApplicationController
     redirect_to account_path, notice: "Account deletion requested."
   end
 
+  def revoke_sessions
+    authorize :account, :update?
+    unless current_user.valid_password?(params[:current_password].to_s)
+      redirect_to account_path, alert: "Current password is required to revoke sessions." and return
+    end
+    current_user.revoke_sessions!
+    bypass_sign_in(current_user)
+    AuditEvent.record!(action: "user.sessions_revoked", actor: current_user, metadata: { user_id: current_user.id })
+    redirect_to account_path, notice: "All other sessions have been revoked."
+  end
+
   private
 
   def account_params

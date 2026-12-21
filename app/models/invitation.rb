@@ -46,19 +46,26 @@ class Invitation < ApplicationRecord
   def accept!(user)
     raise ActiveRecord::RecordInvalid, self unless pending?
     raise ActiveRecord::RecordInvalid, self if organization.suspended?
+    if email.downcase != user.email.to_s.downcase
+      errors.add(:email, "does not match invited user")
+      raise ActiveRecord::RecordInvalid, self
+    end
 
-    transaction do
-      membership = organization.memberships.lock.find_or_initialize_by(user: user)
+    organization.with_lock do
+      raise ActiveRecord::RecordInvalid, self unless pending?
+      membership = organization.memberships.find_or_initialize_by(user: user)
       if membership.persisted? && membership.active?
-        # already a member
+        # already an active member; just mark invitation accepted
       else
-        if organization.at_seat_limit? && !membership.persisted?
+        # Accepting a pending invitation is seat-neutral (pending -> active).
+        # Only block when active members already fill the limit.
+        if organization.active_members_count >= organization.seat_limit
           errors.add(:base, "Seat limit reached for current plan")
           raise ActiveRecord::RecordInvalid, self
         end
         membership.role = role
         membership.status = "active"
-        membership.invited_at = created_at
+        membership.invited_at ||= created_at
         membership.accepted_at = Time.current
         membership.save!
       end

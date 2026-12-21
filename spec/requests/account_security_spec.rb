@@ -122,5 +122,25 @@ RSpec.describe "Account security", type: :request do
       expect(response).to redirect_to(account_path)
       expect(user.reload.deletion_requested_at).to be_nil
     end
+
+    it "revokes sessions with current password and keeps current session signed in" do
+      old_salt = user.authenticatable_salt
+
+      post revoke_sessions_account_path, params: { current_password: password }
+
+      expect(response).to redirect_to(account_path)
+      expect(user.reload.sessions_invalidated_at).to be_present
+      expect(user.authenticatable_salt).not_to eq(old_salt)
+      # current request remains authenticated
+      get account_path
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "rejects session revocation without current password" do
+      post revoke_sessions_account_path, params: { current_password: "wrong" }
+
+      expect(response).to redirect_to(account_path)
+      expect(user.reload.sessions_invalidated_at).to be_nil
+    end
   end
 end

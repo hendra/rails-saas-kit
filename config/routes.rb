@@ -29,6 +29,7 @@ Rails.application.routes.draw do
     post :disable_mfa
     post :regenerate_recovery_codes
     post :request_deletion
+    post :revoke_sessions
   end
 
   resources :organizations, only: [ :index, :new, :create, :show ] do
