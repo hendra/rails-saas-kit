@@ -133,3 +133,38 @@ Base: `main` (initial commit 8673357)
 - Add request specs for invitation acceptance/revocation/expiry, organization switching isolation, and admin boundary denial.
 - Add quota enforcement tests (project limit boundary/concurrency) and API pagination/error contract.
 - Produce/update security scan evidence (brakeman/bundle-audit/gitleaks/trivy) and refresh release-readiness report.
+
+## Session update (2026-12-21, continuation 3)
+
+### Changes made
+- Fixed API project-create quota bug: `break` inside transaction did not return the limit-reached response (it fell through to validation_failed). Now uses explicit `limit_reached` flag and returns `{error: "project_limit_reached"}` correctly (`app/controllers/api/v1/projects_controller.rb`).
+- Fixed organization switch authorization bug: `OrganizationPolicy#switch?` required `same_org?` against current context, which denied switching to any other org. Now authorizes based on active membership on the target organization (`app/policies/organization_policy.rb`).
+- Replaced deprecated `unprocessable_entity` status with `unprocessable_content` across controllers/specs.
+- Added request specs: invitations create/revoke/cross-org revoke blocked/accept/expired/revoked/wrong-email (`spec/requests/invitations_spec.rb`), admin boundary denial + system-admin access (`spec/requests/admin_boundary_spec.rb`), quota enforcement UI+API (`spec/requests/quota_spec.rb`), organization switching + scoped project access (`spec/requests/organization_switching_spec.rb`).
+- Added membership factory role traits (`owner/admin/member/viewer`).
+
+### Verification (this session)
+- Targeted new specs: 18 examples, 0 failures (invitations/admin/quota/org switching).
+- Full RSpec suite: **45 examples, 0 failures** (`DISABLE_SPRING=1 DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit bundle exec rspec --format progress`).
+- RuboCop: **124 files inspected, no offenses**.
+
+### Remaining gaps (still not release-ready)
+- M1: full email verification/reset/MFA/session revocation/OAuth test coverage and UI flows need expansion.
+- M2/M3: invitation/membership edge cases (last-owner transfer, concurrency), full audit coverage, admin audit completeness.
+- M4/M5: complete billing state machine evidence, quota reservation atomicity/concurrency tests, usage dashboard, plan enforcement across jobs.
+- M6: job classes/idempotency/retry tests, notifications delivery, file upload authorization tests, Action Cable decision/tests.
+- M7: polished UI flows and verified screenshots.
+- M8: admin controls and denial tests (more coverage).
+- M9: OpenAPI spec generated/validated, API pagination/errors/idempotency coverage, generators.
+- M10: full TenantGuard evidence matrix (controllers/API/jobs/storage/exports/cache), negative fixture, RLS evaluation evidence.
+- M11: threat model depth, real security scan evidence (Gitleaks/Trivy/container scans), observability, backup/restore drill, fault tests.
+- M12: full functional browser E2E against real services, benchmarks with documented numbers, docker e2e/source install/production image checks.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Devise/Rails 8.1 deprecation warnings from Devise internals remain (tracked; not app code).
+- Ruby 4.0.8 runtime CVE warning is environment-constrained (EX-002); deploy target must use patched Ruby.
+
+### Next task
+- Run `make verify` (or heaviest feasible subset) and capture logs under `tmp/verify/`.
+- Add request specs for account/MFA/password reset flows and membership role/last-owner protections.
+- Add concurrency/atomicity evidence for quota/invitations and extend TenantGuard matrix.
+- Run security scans (brakeman/bundle-audit/gitleaks/trivy) and refresh release-readiness report.

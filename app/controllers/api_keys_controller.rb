@@ -20,7 +20,7 @@ class ApiKeysController < ApplicationController
       redirect_to organization_api_keys_path(current_organization)
     else
       @api_keys = policy_scope(ApiKey).order(created_at: :desc)
-      render :index, status: :unprocessable_entity
+      render :index, status: :unprocessable_content
     end
   end
 

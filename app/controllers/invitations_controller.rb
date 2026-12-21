@@ -17,7 +17,7 @@ class InvitationsController < ApplicationController
     if @organization.at_seat_limit?
       @invitation.errors.add(:base, "Seat limit reached for current plan")
       @invitations = policy_scope(Invitation).order(created_at: :desc)
-      return render :index, status: :unprocessable_entity
+      return render :index, status: :unprocessable_content
     end
 
     raw = SecureRandom.urlsafe_base64(32)
@@ -30,7 +30,7 @@ class InvitationsController < ApplicationController
       redirect_to organization_invitations_path(@organization), notice: "Invitation sent."
     else
       @invitations = policy_scope(Invitation).order(created_at: :desc)
-      render :index, status: :unprocessable_entity
+      render :index, status: :unprocessable_content
     end
   end
 

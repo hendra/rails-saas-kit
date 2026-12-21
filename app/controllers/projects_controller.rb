@@ -36,7 +36,7 @@ class ProjectsController < ApplicationController
       AuditEvent.record!(action: "project.created", resource: @project, metadata: { name: @project.name })
       redirect_to @project, notice: "Project created."
     else
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_content
     end
   end
 
@@ -50,7 +50,7 @@ class ProjectsController < ApplicationController
       AuditEvent.record!(action: "project.updated", resource: @project, metadata: { name: @project.name })
       redirect_to @project, notice: "Project updated."
     else
-      render :edit, status: :unprocessable_entity
+      render :edit, status: :unprocessable_content
     end
   end
 

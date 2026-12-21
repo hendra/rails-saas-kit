@@ -14,7 +14,7 @@ class Users::MfaController < ApplicationController
       complete_sign_in(user)
     else
       flash.now[:alert] = "Invalid authentication code."
-      render :show, status: :unprocessable_entity
+      render :show, status: :unprocessable_content
     end
   end
 
@@ -25,7 +25,7 @@ class Users::MfaController < ApplicationController
       complete_sign_in(user)
     else
       flash.now[:alert] = "Invalid recovery code."
-      render :show, status: :unprocessable_entity
+      render :show, status: :unprocessable_content
     end
   end
 

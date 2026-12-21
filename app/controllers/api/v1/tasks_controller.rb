@@ -26,7 +26,7 @@ module Api
           AuditEvent.record!(action: "task.created.api", resource: @task, metadata: { title: @task.title })
           render json: { data: task_json(@task) }, status: :created
         else
-          render json: { error: "validation_failed", details: @task.errors.full_messages }, status: :unprocessable_entity
+          render json: { error: "validation_failed", details: @task.errors.full_messages }, status: :unprocessable_content
         end
       end
 
@@ -37,7 +37,7 @@ module Api
           AuditEvent.record!(action: "task.updated.api", resource: @task, metadata: { title: @task.title })
           render json: { data: task_json(@task) }
         else
-          render json: { error: "validation_failed", details: @task.errors.full_messages }, status: :unprocessable_entity
+          render json: { error: "validation_failed", details: @task.errors.full_messages }, status: :unprocessable_content
         end
       end
 

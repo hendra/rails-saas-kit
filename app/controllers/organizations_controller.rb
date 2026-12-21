@@ -34,10 +34,10 @@ class OrganizationsController < ApplicationController
       AuditEvent.record!(action: "organization.created", organization: @organization, actor: current_user, resource: @organization, metadata: { name: @organization.name })
       redirect_to dashboard_path, notice: "Organization created."
     else
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_content
     end
   rescue ActiveRecord::RecordInvalid
-    render :new, status: :unprocessable_entity
+    render :new, status: :unprocessable_content
   end
 
   def switch

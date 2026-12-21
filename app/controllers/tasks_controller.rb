@@ -25,7 +25,7 @@ class TasksController < ApplicationController
       AuditEvent.record!(action: "task.created", resource: @task, metadata: { title: @task.title, project_id: @project.id })
       redirect_to [ @project, @task ], notice: "Task created."
     else
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_content
     end
   end
 
@@ -39,7 +39,7 @@ class TasksController < ApplicationController
       AuditEvent.record!(action: "task.updated", resource: @task, metadata: { title: @task.title, project_id: @project.id })
       redirect_to [ @project, @task ], notice: "Task updated."
     else
-      render :edit, status: :unprocessable_entity
+      render :edit, status: :unprocessable_content
     end
   end
 

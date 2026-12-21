@@ -37,6 +37,22 @@ FactoryBot.define do
     role { "owner" }
     status { "active" }
     accepted_at { Time.current }
+
+    trait :owner do
+      role { "owner" }
+    end
+
+    trait :admin do
+      role { "admin" }
+    end
+
+    trait :member do
+      role { "member" }
+    end
+
+    trait :viewer do
+      role { "viewer" }
+    end
   end
 
   factory :project do

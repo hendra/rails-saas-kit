@@ -11,8 +11,8 @@ RSpec.describe "Authentication", type: :request do
 
   it "rejects invalid credentials" do
     post user_session_path, params: { user: { email: user.email, password: "wrong" } }
-    expect(response).to have_http_status(:unprocessable_entity).or have_http_status(:ok)
-    expect(response.body).to include("Invalid Email or password").or include("Invalid")
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("Invalid")
   end
 
   it "blocks access to dashboard when unauthenticated" do

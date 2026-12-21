@@ -13,7 +13,7 @@ class AccountsController < ApplicationController
       AuditEvent.record!(action: "user.profile_updated", actor: current_user, metadata: { user_id: @user.id })
       redirect_to account_path, notice: "Account updated."
     else
-      render :show, status: :unprocessable_entity
+      render :show, status: :unprocessable_content
     end
   end
 

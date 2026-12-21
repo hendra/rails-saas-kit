@@ -24,19 +24,23 @@ module Api
 
         result = with_idempotency("projects#create") do
           created = false
+          limit_reached = false
           Organization.transaction do
             current_organization.lock!
             if current_organization.at_project_limit?
-              break { status: :unprocessable_entity, body: { error: "project_limit_reached" } }
+              limit_reached = true
+              raise ActiveRecord::Rollback
             end
             created = @project.save
             raise ActiveRecord::Rollback unless created
           end
-          if created
+          if limit_reached
+            { status: :unprocessable_content, body: { error: "project_limit_reached" } }
+          elsif created
             AuditEvent.record!(action: "project.created.api", resource: @project, metadata: { name: @project.name })
             { status: :created, body: { data: project_json(@project) } }
           else
-            { status: :unprocessable_entity, body: { error: "validation_failed", details: @project.errors.full_messages } }
+            { status: :unprocessable_content, body: { error: "validation_failed", details: @project.errors.full_messages } }
           end
         end
         render json: result[:body], status: result[:status] unless performed?
@@ -49,7 +53,7 @@ module Api
         AuditEvent.record!(action: "project.updated.api", resource: @project, metadata: { name: @project.name })
         render json: { data: project_json(@project) }
       rescue ActiveRecord::RecordInvalid => e
-        render json: { error: "validation_failed", details: e.record.errors.full_messages }, status: :unprocessable_entity
+        render json: { error: "validation_failed", details: e.record.errors.full_messages }, status: :unprocessable_content
       end
 
       def destroy
