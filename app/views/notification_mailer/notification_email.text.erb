@@ -1,0 +1,10 @@
+Hello <%= @user.full_name %>,
+
+<%= @notification.title %>
+
+<% if @notification.body.present? %><%= @notification.body %>
+
+<% end %>
+Organization: <%= @organization&.name %>
+
+You received this notification from Rails SaaS Kit.

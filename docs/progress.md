@@ -587,3 +587,39 @@ Base: `main` (initial commit 8673357)
 - Run `make test-integration && make test-isolation && make tenantguard-audit` and then feasible `make verify` gates; capture logs.
 - Expand E2E/browser coverage for ownership transfer, session revocation, and file upload denial cases where safe.
 - Refresh `docs/release-readiness-report.md` and `docs/release-status.json` with this session's evidence.
+
+## Session update (2026-12-21, continuation 15)
+
+### Changes made
+- Fixed CI e2e failure on pushed commit `1f30f30`: `spec/system/full_flow_spec.rb` used fixed emails (`owner@example.com` / `member@example.com`) which caused `Email has already been taken` under randomized/CI execution; switched to unique per-run emails and cleared mail deliveries.
+- Added M6 job infrastructure:
+  - `app/jobs/concerns/tenant_context_job.rb` (explicit tenant/actor context propagation helper).
+  - `CleanupExpiredIdempotencyKeysJob` (idempotent, retry/backoff, global maintenance cleanup by `created_at` retention).
+  - `DeliverNotificationJob` (tenant-context-aware, idempotent no-op on missing notification, skips deactivated users, retries/backoff).
+- Added `NotificationMailer` (+ html/text templates) for transactional notification delivery.
+- Added specs: `spec/jobs/cleanup_expired_idempotency_keys_job_spec.rb`, `spec/jobs/notification_delivery_job_spec.rb`, `spec/requests/notifications_spec.rb` (scoped list, mark read, cross-user isolation, mark-all-read scoped), `spec/requests/health_spec.rb` (healthz/readyz dependency check).
+
+### Verification (this session)
+- `make lint` => PASS (155 files inspected, no offenses) after adding new files.
+- `bundle exec rspec --exclude-pattern "spec/integration/**/*_spec.rb,spec/isolation/**/*_spec.rb,spec/system/**/*_spec.rb"` => **85 examples, 0 failures** (includes new job/request/health/notification specs).
+- `bundle exec rspec spec/integration spec/isolation` => **15 examples, 0 failures** (8 integration + 7 isolation).
+- `bundle exec rspec spec/system --format documentation` => **2 examples, 0 failures** (local, headless Chrome).
+- Pushed `1f30f30` to PR #1; CI run 50791157230 on that commit: **7/8 passed, e2e failed** due to fixed-email collision in `full_flow_spec.rb`. Fix committed locally (this session) and will be pushed.
+
+### Remaining gaps (still not release-ready)
+- M1: OAuth adapter/mocks + documented live setup; fuller account lifecycle edge cases and browser evidence breadth.
+- M2/M3: deeper race/concurrency evidence for membership/invitation flows; full audit coverage matrix.
+- M4/M5: complete billing state machine evidence (Stripe adapter contract tests beyond baseline), usage dashboard/meters, quota enforcement across jobs/storage/API.
+- M6: wire notification creation/delivery into key flows, delivery preferences, Action Cable/polling decision tests, file upload edge-case coverage.
+- M7: polished UI breadth and more verified screenshots.
+- M8: admin completeness/denial evidence.
+- M9: OpenAPI validation depth, generator clean-temp-app smoke (compile+run generated specs), full client examples.
+- M10: broader TenantGuard evidence matrix (storage/exports/cache/jobs), RLS evaluation evidence.
+- M11: threat model depth, observability (OTel/Prometheus/Grafana) evidence, backup/restore/fault drills.
+- M12: broader browser E2E matrix, benchmarks with documented numbers, clean-clone install proof.
+- M13: push this session's commits, confirm PR CI green on final head, capture branch protection/release workflow evidence; no merge/tag/publish.
+
+### Next task
+- Push this session's commits to `work/release-readiness`.
+- Monitor PR #1 CI for the new head; fix any failures.
+- Continue with M6 wiring (notification creation on key flows) and M11/M12 evidence gaps.
