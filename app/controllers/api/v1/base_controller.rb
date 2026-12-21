@@ -6,6 +6,7 @@ module Api
       before_action :authenticate_api_key!
       before_action :set_current_attributes
       before_action :enforce_rate_limit!
+      before_action :enforce_api_request_quota!
 
       rescue_from Pundit::NotAuthorizedError do
         render json: { error: "forbidden" }, status: :forbidden
@@ -51,13 +52,38 @@ module Api
       end
 
       def enforce_rate_limit!
-        # Simple in-process rate limit as a baseline; documented as single-process unless backed by shared store.
-        key = "api:#{current_organization&.id}:#{request.remote_ip}"
+        # Baseline in-process limit keyed by org + API credential + endpoint.
+        # Distributed/global enforcement requires a shared cache store (e.g. Redis); default is process-local.
+        credential = current_api_key&.id || "anon"
+        endpoint = "#{request.request_method}:#{controller_path}##{action_name}"
+        key = "api_rate:org:#{current_organization&.id}:cred:#{credential}:#{endpoint}"
         count = Rails.cache.increment(key, 1, expires_in: 1.minute)
-        if count && count > 300
-          response.set_header("Retry-After", "60")
-          render json: { error: "rate_limited" }, status: :too_many_requests
+        limit = 300
+        return unless count && count > limit
+
+        response.set_header("Retry-After", "60")
+        render json: { error: "rate_limited" }, status: :too_many_requests
+      end
+
+      def enforce_api_request_quota!
+        return unless current_organization
+
+        period = Time.current.utc.strftime("%Y%m")
+        limited = false
+        UsageRecord.transaction do
+          record = UsageRecord.lock.find_or_create_by!(organization_id: current_organization.id, metric: "api_requests", period_key: period)
+          if record.quantity >= current_organization.api_request_limit.to_i
+            limited = true
+          else
+            record.update!(quantity: record.quantity + 1)
+          end
         end
+        return unless limited
+
+        response.set_header("Retry-After", "3600")
+        render json: { error: "api_request_limit_reached" }, status: :too_many_requests
+      rescue ActiveRecord::RecordNotUnique
+        retry
       end
 
       def require_scope!(scope)

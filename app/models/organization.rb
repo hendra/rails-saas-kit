@@ -59,6 +59,13 @@ class Organization < ApplicationRecord
     projects.count >= project_limit
   end
 
+  def storage_used_bytes
+    ActiveStorage::Blob
+      .joins(:attachments)
+      .where(active_storage_attachments: { record_type: "Project", name: "files", record_id: projects.select(:id) })
+      .sum(:byte_size)
+  end
+
   def plan
     PlanCatalog.fetch(plan_key)
   end

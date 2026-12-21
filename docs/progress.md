@@ -686,3 +686,39 @@ Base: `main` (initial commit 8673357)
 
 ### CI confirmation
 - Pushed `0e06402` to `work/release-readiness` (PR #1). GitHub Actions run 50797848676 completed **success**; all 8 required checks green (quality, unit, integration, isolation, e2e, security, docs, build).
+
+## Session update (2026-12-21, continuation 18)
+
+### Changes made
+- Added org-level storage quota enforcement: `Project#within_storage_limit` validates cumulative attachment bytes across the organization's projects (excluding current project's other records, including pending attachments) against `organization.storage_limit_bytes`. Added `Organization#storage_used_bytes` for usage reporting.
+- Added monthly API request quota enforcement in `Api::V1::BaseController`: authenticated requests increment a tenant-scoped `UsageRecord` (`metric=api_requests`, monthly period key) transactionally with row lock; requests over `organization.api_request_limit` return `429 api_request_limit_reached` with `Retry-After`. Rate limit remains per-credential+endpoint in-process baseline (shared cache store required for distributed enforcement).
+- Improved billing page (`/organizations/:id/billing`) to show actual usage (seats used/limit, projects used/limit, storage used/limit, API request plan limit) with honest note about metering/rate enforcement.
+- Added specs: `spec/models/project_spec.rb` (storage limit reject/allow/cumulative), `spec/requests/api_rate_limit_spec.rb` (429 per-credential endpoint limit), `spec/requests/api_request_quota_spec.rb` (429 monthly org quota).
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/models/project_spec.rb --format progress` => **6 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/requests/api_rate_limit_spec.rb spec/requests/api_request_quota_spec.rb --format progress` => **2 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **109 examples, 0 failures**.
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/integration spec/isolation spec/system --format progress` => **18 examples, 0 failures** (system includes real headless Chrome).
+- `make lint` => **159 files inspected, no offenses**.
+
+### Remaining gaps (still not release-ready)
+- M1: OAuth adapter/test mocks and docs; confirm full session/account lifecycle edge coverage and browser evidence for all flows.
+- M2/M3: ownership transfer/membership/invitation concurrency evidence breadth; full audit coverage matrix; admin audit completeness.
+- M4/M5: full billing state machine evidence (trial/grace/failed payment/end-of-period/invoice portal flows beyond baseline), Stripe test-mode verification evidence, storage/API metering breadth (API quota now enforced monthly; no per-endpoint product analytics), distributed rate-limit store not configured/tested.
+- M6: job idempotency/retry/dead-job evidence depth, notification preference controls, file upload abuse controls beyond size/type/total storage, Action Cable tenant auth decision/tests.
+- M7: polished UI breadth and verified screenshots refresh for new usage UI.
+- M8: admin controls completeness/denial evidence breadth.
+- M9: OpenAPI validation depth against live responses (contract spec exists), generator clean-temp-app smoke, fuller client examples.
+- M10: full TenantGuard evidence matrix across all surfaces, RLS evaluation/evidence decision.
+- M11: threat model depth, Gitleaks/Trivy/container scans current evidence refresh, observability/metrics/traces verification, fault drills beyond backup/restore.
+- M12: full functional browser E2E matrix breadth, benchmark depth/numbers, docker e2e/source install/production image checks, clean-clone proof.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Devise/Rails 8.1 deprecation warnings from Devise internals remain (tracked; not app code).
+- Ruby 4.0.8 local runtime CVE warning is environment-constrained (EX-002); production image pinned to ruby:4.0.10.
+
+### Next task
+- Run `make tenantguard-audit` and a feasible `make verify` subset/full gate with logs under `tmp/verify/` (confirm no regressions from quota/storage changes).
+- Add request specs for storage-limit rejection at controller path and for billing usage display; consider API quota isolation (org A quota exhaustion does not affect org B).
+- Expand M4/M5 evidence (billing state transitions, plan downgrade behavior) and M10 TenantGuard matrix notes.
+- Refresh docs/release-readiness-report.md and docs/release-status.json evidence after verification.

@@ -1,16 +1,33 @@
 # Release Readiness Report
 
 - Version: `v0.1.0-rc.1`
-- Date: 2026-12-21 (continuation 17 backup/restore drill + admin jobs evidence; baseline includes continuation 16/14)
+- Date: 2026-12-21 (continuation 18 storage/API quota enforcement + usage dashboard; baseline includes continuation 17/16/14)
 - Verdict: **NO-GO**
 
 ## Summary
 
-The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs. Continuation 17 added a real disposable-DB backup/restore drill script/evidence and an admin jobs denial/access request spec.
+The repository contains a working Rails 8 SaaS starter scaffold with tenant-scoped models, Devise auth + MFA/recovery codes, Pundit policies, organization/membership/invitation flows, billing webhook baseline with idempotency, API keys/idempotency/pagination, OpenAPI contract, TenantGuard integration, CI workflows, and an Astro Starlight docs site. Continuation 14 added real-browser system E2E coverage (headless Chrome/Selenium), verified screenshots, and tenant-authorized project file download hardening. Continuation 16 wired tenant-scoped in-app notifications + delivery jobs into invitation acceptance, membership changes, ownership transfer, and billing webhook flows with request/integration specs. Continuation 17 added a real disposable-DB backup/restore drill script/evidence and an admin jobs denial/access request spec. Continuation 18 added cumulative org storage-limit enforcement on project file attachments, monthly tenant-scoped API request quota enforcement (transactional UsageRecord counter), billing usage dashboard, and request/model specs.
 
 This is **not** release-ready for `v0.1.0-rc.1` against the full spec: multiple M0-M13 requirements remain incomplete or lack end-to-end evidence.
 
-## Continuation 17 evidence (this session)
+## Continuation 18 evidence (this session)
+
+Commands run (workspace Ruby 4.0.8 via rbenv; Postgres 16 at 127.0.0.1:55432):
+
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/models/project_spec.rb --format progress` => **PASS** (6 examples, 0 failures).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/requests/api_rate_limit_spec.rb spec/requests/api_request_quota_spec.rb --format progress` => **PASS** (2 examples, 0 failures).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **PASS** (109 examples, 0 failures).
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit DISABLE_SPRING=1 bundle exec rspec spec/integration spec/isolation spec/system --format progress` => **PASS** (18 examples, 0 failures, real headless Chrome).
+- `make lint` => **PASS** (159 files inspected, no offenses).
+
+Code changes:
+- `app/models/project.rb` - cumulative org storage-limit validation for attachments.
+- `app/models/organization.rb` - `storage_used_bytes` helper.
+- `app/controllers/api/v1/base_controller.rb` - monthly tenant-scoped API request quota enforcement (transactional UsageRecord increment/check; 429 `api_request_limit_reached`).
+- `app/views/billings/show.html.erb` - usage display (seats/projects/storage/API plan limit).
+- Specs: `spec/models/project_spec.rb`, `spec/requests/api_rate_limit_spec.rb`, `spec/requests/api_request_quota_spec.rb`.
+
+## Continuation 17 evidence (previous session)
 
 Commands run (workspace Ruby 4.0.8 via rbenv; Postgres 16 at 127.0.0.1:55432):
 
@@ -53,24 +70,25 @@ Artifacts:
 - New E2E: `spec/system/full_flow_spec.rb`
 - File auth hardening: `app/controllers/project_files_controller.rb`, `config/routes.rb`, `config/application.rb` (`active_storage.draw_routes=false`)
 
-## What was verified in this session
+## What was verified in this session (continuation 18)
 
-Workspace: `/mnt/68f5cc2b-7ab2-4814-b7f9-4eabad55e099/data/projects/rails-saas-kit` (branch `work/release-readiness`, commit `58f7e7d`).
+Workspace: `/mnt/68f5cc2b-7ab2-4814-b7f9-4eabad55e099/data/projects/rails-saas-kit` (branch `work/release-readiness`).
 
 Commands run (local workspace Ruby 4.0.8 via rbenv; Postgres 16 reachable at 127.0.0.1:55432):
 
-- `make lint` => **PASS** (145 files inspected, no offenses).
-- `make test` => **PASS** (75 examples, 0 failures).
-- `make test-integration` => **PASS** (8 examples, 0 failures).
-- `make test-isolation` => **PASS** (7 examples, 0 failures).
-- `make test-e2e` => **PASS** (1 example, 0 failures).
-- `make verify` => **PASS** (all gates passed). Summary: `tmp/verify/verify-summary.txt` (started 2026-12-21T10:51:08Z, completed 2026-12-21T10:51:54Z).
-  - Gates passed: db-up, db-prepare, lint, typecheck, test, test-integration, test-isolation, tenantguard-audit, test-e2e, build, docker-build, security, benchmark, docs-build, release-dry-run.
+- `bundle exec rspec spec/models/project_spec.rb --format progress` => **PASS** (6 examples, 0 failures).
+- `bundle exec rspec spec/requests/api_rate_limit_spec.rb spec/requests/api_request_quota_spec.rb --format progress` => **PASS** (2 examples, 0 failures).
+- `bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **PASS** (109 examples, 0 failures).
+- `bundle exec rspec spec/integration spec/isolation spec/system --format progress` => **PASS** (18 examples, 0 failures, real headless Chrome).
+- `make lint` => **PASS** (159 files inspected, no offenses).
 
-Prior verified evidence (same code line, recorded in docs/progress.md):
-- Continuation 12 (commit 58f7e7d code): `bundle exec rspec --format progress` => 91 examples, 0 failures; integration+isolation+system => 16 examples, 0 failures (107 total); rubocop 145 files clean; zeitwerk check OK.
-- Continuation 10 full verify PASS (`tmp/verify/verify-summary.txt`, 2026-12-21T10:21:53Z) before additive M9 changes.
-- CI (PR #1, head `58f7e7d`): all 8 required checks SUCCESS on run 50782920092 (quality, unit, integration, isolation, e2e, security, docs, build).
+Not run in this session: full `make verify` (includes docker build, security scans, docs build, benchmark, release dry-run). Last recorded full verify PASS: `tmp/verify/verify-summary.txt` (2026-12-21T10:51:08Z, continuation 10 baseline) and prior CI/verify evidence below.
+
+Prior verified evidence (recorded in docs/progress.md):
+- Continuation 17: backup/restore drill PASS (`tmp/verify/backup-restore.log`), admin jobs spec 2/0, lint 157 files clean, non-system rspec 104/0.
+- Continuation 12 (commit 58f7e7d): `bundle exec rspec --format progress` => 91 examples, 0 failures; integration+isolation+system => 16 examples, 0 failures (107 total); rubocop 145 files clean; zeitwerk check OK.
+- Continuation 10 full verify PASS (`tmp/verify/verify-summary.txt`, 2026-12-21T10:21:53Z).
+- CI (PR #1, head `58f7e7d`): all 8 required checks SUCCESS on run 50782920092 (quality, unit, integration, isolation, e2e, security, docs, build). This session's code changes are not yet pushed/CI-verified.
 
 ## Milestone status (honest)
 
@@ -79,8 +97,8 @@ Prior verified evidence (same code line, recorded in docs/progress.md):
 - M2 Organizations/tenancy: in_progress (orgs/memberships/invitations/switching/ownership transfer present; race evidence exists but not exhaustive).
 - M3 Authorization/audit: in_progress (Pundit + audit events present; full matrix/coverage incomplete).
 - M4 Billing: in_progress (fake adapter/webhook baseline/idempotency present; full state-machine/provider end-to-end evidence incomplete).
-- M5 Entitlements/quotas: in_progress (plan limits + project quota/concurrency evidence present; members/storage/API metering/usage dashboard incomplete).
-- M6 Jobs/notifications/files/realtime: in_progress (models/controllers present; delivery/retry/idempotency/file-upload/Cable evidence incomplete).
+- M5 Entitlements/quotas: in_progress (plan limits + project quota/concurrency evidence present; cumulative org storage-limit validation added; monthly tenant-scoped API request quota counter/enforcement added; billing usage dashboard added; members/storage/API metering breadth and distributed rate-limit store still incomplete).
+- M6 Jobs/notifications/files/realtime: in_progress (models/controllers present; delivery/retry/idempotency/file-upload/Cable evidence incomplete; per-file type/size validation exists and cumulative org storage limit now enforced).
 - M7 UI: in_progress (basic UI exists; polished flows/screenshots incomplete).
 - M8 Admin: in_progress (admin namespace exists; completeness/denial evidence incomplete).
 - M9 API/webhooks/tooling: in_progress (API keys/scoped endpoints/idempotency/pagination + OpenAPI contract + generator present; OpenAPI validation depth/generator clean-temp-app smoke/full client examples incomplete).
