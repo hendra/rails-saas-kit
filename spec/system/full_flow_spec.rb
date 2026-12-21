@@ -13,7 +13,11 @@ RSpec.describe "Full SaaS browser flow", type: :system do
 
   def screenshot(name)
     path = Rails.root.join("docs/screenshots/#{name}.png")
-    page.save_screenshot(path)
+    # Default: save to tmp for debugging without dirtying tracked docs screenshots.
+    # Set CAPTURE_SCREENSHOTS=1 to refresh committed docs/screenshots artifacts.
+    target = ENV["CAPTURE_SCREENSHOTS"] == "1" ? path : Rails.root.join("tmp/screenshots/#{name}.png")
+    FileUtils.mkdir_p(File.dirname(target))
+    page.save_screenshot(target)
   end
 
   def expect_with_cdp_retry(attempts: 3)

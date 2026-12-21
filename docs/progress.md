@@ -843,3 +843,22 @@ Base: `main` (initial commit 8673357)
 ### Remaining gaps / blockers
 - No failing mandatory code gates. Residual risks remain for maintainer acceptance per `docs/release-status.json` (EX-001, EX-002, EX-003).
 - No merge/tag/release/publish performed.
+
+## Session update (2026-12-21, continuation 23 - verification dirty-tree root cause)
+
+### Changes made
+- Investigated dirty working tree reported as "Local source, branch or status changed during verification" (modified tracked files: `app/assets/builds/tailwind.css` and 5 `docs/screenshots/*.png`).
+- Evidence: files were regenerated during a local e2e/build run (timestamps 2026-12-21 20:43:34-42 +0700; screenshot byte sizes differed slightly; tailwind rebuild dropped only unused `.hidden` utility while source views contain no `hidden` class). These were generated artifacts, not manual user work.
+- Restored the 6 regenerated tracked artifacts to HEAD to keep tree clean.
+- Fixed root cause in `spec/system/full_flow_spec.rb`: screenshots now save to `tmp/screenshots/` by default and only refresh tracked `docs/screenshots/` when `CAPTURE_SCREENSHOTS=1` is set. This prevents normal e2e/verify runs from dirtying tracked screenshot deliverables.
+
+### Verification (this session)
+- `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/system/full_flow_spec.rb --format documentation` => PASS (1 example, 0 failures). Screenshots written to `tmp/screenshots/` (no tracked screenshot changes).
+
+### Remaining gaps / blockers
+- No failing mandatory code gates known. CI run 50813071709 was green for pushed head `8d13825` (PR #1, 8/8 checks). This session adds a small spec-only follow-up; push and confirm CI on the new exact head.
+- Residual risks remain for maintainer acceptance per `docs/release-status.json` (EX-001, EX-002, EX-003).
+- No merge/tag/release/publish performed.
+
+### Next task
+- Commit and push this spec/progress fix, confirm PR #1 CI green on the exact new head, then keep tree clean and report status.
