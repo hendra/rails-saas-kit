@@ -862,3 +862,25 @@ Base: `main` (initial commit 8673357)
 
 ### Next task
 - Commit and push this spec/progress fix, confirm PR #1 CI green on the exact new head, then keep tree clean and report status.
+
+## Session update (2026-12-21, continuation 24 - CI confirmation + M13 repo/protection evidence)
+
+### Changes made
+- Confirmed previous runner feedback "Required GitHub checks exit=1; log=...ci-h72FaK.log" was a runner check issue ("no required checks reported on the 'work/release-readiness' branch"), not a failing PR CI run.
+- Confirmed PR #1 (open, head `13ddecad4700d6aefa636a0fed46e812d1fa9347`) CI run 50815010685 completed **SUCCESS** with all 8 required checks green (quality, unit, integration, isolation, e2e, security, docs, build).
+- Configured GitHub repo metadata: description set and 17 topics set (ruby, ruby-on-rails, rails, saas, saas-starter, multitenancy, tenant-isolation, hotwire, tailwindcss, postgresql, stripe, pundit, tenantguard, authentication, authorization, docker, open-source).
+- Configured main branch protection (solo-maintainer compatible): required status checks strict=false contexts=[quality,unit,integration,isolation,e2e,security,docs,build], no required PR reviews, enforce_admins=false, allow_force_pushes=false, allow_deletions=false.
+- Enabled private vulnerability reporting via API. Secret scanning/push protection and Dependabot security updates were already enabled; Dependabot config exists.
+
+### Verification (this session)
+- `gh pr view 1 --repo hendra/rails-saas-kit --json ...statusCheckRollup...` => all 8 checks SUCCESS for head `13ddeca` (run 50815010685).
+- `gh api repos/hendra/rails-saas-kit/branches/main/protection` => required checks + no force/deletion confirmed.
+- `gh api repos/hendra/rails-saas-kit` => topics/description/security settings confirmed.
+- `git status --short --branch` => clean.
+
+### Remaining gaps / blockers
+- No failing mandatory code gates. Residual risks remain for maintainer acceptance per `docs/release-status.json` (EX-001, EX-002, EX-003).
+- No merge/tag/release/publish performed. No force-push. No rule weakening.
+
+### Next task
+- Commit/push this docs/status evidence update, confirm PR #1 CI green on the new exact head, then stop (await maintainer decision on GO_WITH_EXCEPTIONS / merge/tag/release).

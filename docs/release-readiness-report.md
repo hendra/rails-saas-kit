@@ -27,6 +27,15 @@ Mandatory RC gates pass (`make verify` PASS 2026-12-21T12:37:43Z) and PR #1 CI i
 - **M12 E2E/docs/packaging**: complete (RC scope). Real-browser system E2E, benchmarks script/output, Docker compose/build, docs site build, release dry-run. Evidence: `spec/system/full_flow_spec.rb`, `tmp/verify/benchmark.log`, `tmp/verify/docs-build.log`, `tmp/verify/docker-build.log`, `tmp/verify/release-dry-run.log`.
 - **M13 GitHub/release readiness**: complete (RC scope). CI workflows/templates present; PR #1 has 8/8 green on this session head (run 50805154615, ab6197b). Release publish/tag/merge remain maintainer-gated (no authorization).
 
+## Continuation 24 evidence (this session)
+
+- Runner feedback (`Required GitHub checks exit=1`, log `.../ci-h72FaK.log`) indicated "no required checks reported on the 'work/release-readiness' branch" (runner check method issue), not a PR CI failure.
+- PR #1 (`hendra/rails-saas-kit`, open, `work/release-readiness` -> `main`) head `13ddecad4700d6aefa636a0fed46e812d1fa9347`: GitHub Actions CI run **50815010685** completed **SUCCESS** (8/8: quality, unit, integration, isolation, e2e, security, docs, build).
+- GitHub repo metadata configured: description + 17 topics set.
+- Main branch protection configured (solo-maintainer compatible): required status checks (strict=false) contexts `quality,unit,integration,isolation,e2e,security,docs,build`; no force pushes; no deletions; no required PR reviews; admins not enforced.
+- Security/settings evidence: secret scanning enabled, push protection enabled, Dependabot security updates enabled, private vulnerability reporting enabled, Dependabot config present (`.github/dependabot.yml`).
+- No merge/tag/release/publish performed.
+
 ## Continuation 20 evidence (this session)
 
 CI (PR #1, head `ab6197b1c50f4e30b0a99db772a36ee00bd77f6f`): GitHub Actions run **50805154615** completed **success** (8/8 required checks green).
