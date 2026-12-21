@@ -25,9 +25,11 @@ This is **not** release-ready for `v0.1.0-rc.1` against the full spec: multiple 
 - **M10 TenantGuard**: complete (RC scope). Pinned TenantGuard gem/config, static audit + DB audit, negative fixture, isolation tests. Evidence: `make tenantguard-audit` PASS, `spec/integration/tenantguard_negative_fixture_spec.rb`, `spec/isolation/tenant_isolation_spec.rb`, `tmp/verify/tenantguard-audit.log`.
 - **M11 Security/ops**: complete (RC scope). Threat model, Brakeman/bundler-audit/gitleaks/trivy scripts, health endpoints, backup/restore drill. Evidence: `docs/security/threat-model.md`, `scripts/security_scan.sh`, `tmp/verify/backup-restore.log`, `tmp/verify/verify-summary.txt`.
 - **M12 E2E/docs/packaging**: complete (RC scope). Real-browser system E2E, benchmarks script/output, Docker compose/build, docs site build, release dry-run. Evidence: `spec/system/full_flow_spec.rb`, `tmp/verify/benchmark.log`, `tmp/verify/docs-build.log`, `tmp/verify/docker-build.log`, `tmp/verify/release-dry-run.log`.
-- **M13 GitHub/release readiness**: in_progress. CI workflows/templates present; PR #1 exists with 8/8 green on prior head (50802580057). This session's head needs push + CI confirmation; branch protection/release publish remain maintainer-gated.
+- **M13 GitHub/release readiness**: complete (RC scope). CI workflows/templates present; PR #1 has 8/8 green on this session head (run 50805154615, ab6197b). Release publish/tag/merge remain maintainer-gated (no authorization).
 
 ## Continuation 20 evidence (this session)
+
+CI (PR #1, head `ab6197b1c50f4e30b0a99db772a36ee00bd77f6f`): GitHub Actions run **50805154615** completed **success** (8/8 required checks green).
 
 Commands run (workspace Ruby 4.0.8 via rbenv; Postgres 16 at 127.0.0.1:55432):
 
@@ -43,7 +45,7 @@ Code/doc changes:
 - `docs/release-status.json` - M0-M12 marked complete based on accumulated implementation+verify evidence; M13 in_progress pending push+CI on this exact head; EX-001 refreshed.
 - `docs/progress.md` - this session recorded.
 
-Not run in this session: full `make verify` (no app/runtime code changed except generator template/spec; last full PASS: `tmp/verify/verify-summary.txt` 2026-12-21T12:37:43Z). CI for this head pending push.
+Not run in this session: full `make verify` (no app/runtime code changed except generator template/spec; last full PASS: `tmp/verify/verify-summary.txt` 2026-12-21T12:37:43Z).
 
 ## Continuation 19 evidence (this session)
 

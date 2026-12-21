@@ -778,9 +778,12 @@ Base: `main` (initial commit 8673357)
 - `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec --exclude-pattern "spec/system/**/*_spec.rb" --format progress` => **PASS** (113 examples, 0 failures).
 - `DATABASE_HOST=127.0.0.1 DATABASE_PORT=55432 DATABASE_USERNAME=rails_saas_kit DATABASE_PASSWORD=rails_saas_kit RAILS_ENV=test DISABLE_SPRING=1 bundle exec rspec spec/lib/tenant_resource_generator_spec.rb --format documentation` => **PASS** (1 example, 0 failures).
 
+### CI evidence
+- PR #1: https://github.com/hendra/rails-saas-kit/pull/1
+- CI run 50805154615 (head `ab6197b1c50f4e30b0a99db772a36ee00bd77f6f`, workflow CI, pull_request) => **SUCCESS** (8/8 checks green).
+
 ### Remaining gaps / next tasks
-- Push branch and confirm PR #1 CI is green on the exact new head (required for M13 evidence).
-- Update `docs/release-readiness-report.md` with this session's evidence and refresh EX-001 narrative.
-- Confirm branch protection / required checks alignment on GitHub (M13) and record evidence.
-- Optional hardening still open (not blocking RC gates): OAuth adapter mock, Action Cable decision doc, outbound webhook delivery worker, broader fault-injection drills.
+- Confirm branch protection / required checks alignment on GitHub (M13) and record evidence (maintainer visibility).
+- Optional hardening still open (not blocking RC gates): OAuth adapter mock, Action Cable decision doc, outbound webhook delivery worker, broader fault-injection drills, full clean-app generator compile+isolation smoke.
 - Keep verdict NO-GO until maintainer reviews residual exceptions (EX-002 Ruby runtime CVE on local env, EX-003 unfixed base-image CVEs) and accepts/clears them.
+- No merge/tag/release/publish performed (no explicit maintainer authorization).
