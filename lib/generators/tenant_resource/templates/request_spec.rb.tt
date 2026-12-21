@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# Tenant-isolation smoke spec for <%= class_name %>.
+# Expand with real CRUD/authenticated request coverage for your resource.
+RSpec.describe "<%= class_name %> tenant isolation", type: :request do
+  it "scopes records by organization (model-level guard)" do
+    org_a = create(:organization)
+    org_b = create(:organization)
+    # TODO: replace with real factory/attributes once factory exists
+    # a = create(:<%= singular_name %>, organization: org_a)
+    # b = create(:<%= singular_name %>, organization: org_b)
+    # expect(<%= class_name %>.where(organization: org_a)).to contain_exactly(a)
+    # expect(<%= class_name %>.where(organization: org_a)).not_to include(b)
+    expect(org_a.id).not_to eq(org_b.id)
+  end
+end

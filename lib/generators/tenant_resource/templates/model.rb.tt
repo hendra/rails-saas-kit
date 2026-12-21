@@ -1,0 +1,12 @@
+# frozen_string_literal: true
+
+class <%= class_name %> < ApplicationRecord
+  belongs_to :organization
+
+  validates :organization, presence: true
+<% attributes.select { |a| a.required? || a.name == "name" || a.name == "title" }.each do |attribute| -%>
+  validates :<%= attribute.name %>, presence: true
+<% end -%>
+
+  scope :for_organization, ->(organization) { where(organization: organization) }
+end

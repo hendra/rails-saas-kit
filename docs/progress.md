@@ -498,3 +498,33 @@ Base: `main` (initial commit 8673357)
 ### Next task
 - Push this fix, monitor PR #1 checks to green on final commit.
 - Address next highest-value spec gaps: confirm OpenAPI spec exists/validates against real responses, confirm generators compile in clean temp app, capture missing E2E/screenshots evidence, and update release-readiness report/status with actual evidence.
+## Session update (2026-12-21, continuation 12)
+
+### Changes made
+- Added API pagination/filtering for projects and tasks (`page`, `per_page` capped at 100, `status`, `q` for projects) with `meta` in list responses; preserved `data` shape.
+- Added OpenAPI 3.0.3 spec at `docs/api/openapi.yaml` covering actual `/api/v1` endpoints (me, projects CRUD/list, tasks CRUD/list), including bearer auth, pagination params, idempotency header, and error/schema shapes.
+- Added `spec/requests/openapi_contract_spec.rb` that validates the OpenAPI document structure and validates real API responses against the documented contract (me, project create/list/delete, task create/list/show/update/delete).
+- Added `spec/requests/api_pagination_spec.rb`.
+- Added tenant-scoped generator `lib/generators/tenant_resource` (model/migration/policy/model spec/request spec templates) matching app conventions (org FK + NOT NULL + index, policy scope by `ctx.organization`). Added `spec/lib/tenant_resource_generator_spec.rb` proving generated files parse as Ruby and include tenant constraints.
+- Fixed Zeitwerk eager-load conflict by adding `generators` to `config.autoload_lib(ignore:)` in `config/application.rb`.
+
+### Verification (this session)
+- Baseline before changes: 86 examples, 0 failures.
+- After changes: `bundle exec rspec --format progress` => **91 examples, 0 failures**.
+- `bundle exec rspec spec/integration spec/isolation spec/system --format progress` => **16 examples, 0 failures** (107 total).
+- New/targeted specs: `spec/requests/api_pagination_spec.rb`, `spec/requests/openapi_contract_spec.rb`, `spec/requests/api_isolation_spec.rb`, `spec/requests/api_idempotency_spec.rb`, `spec/requests/api_key_revocation_spec.rb`, `spec/lib/tenant_resource_generator_spec.rb` all passing.
+- `bundle exec rubocop` => **145 files inspected, no offenses**.
+- `bin/rails zeitwerk:check` => **All is good!**
+- PR #1 (`hendra/rails-saas-kit`, `work/release-readiness` -> `main`) latest CI run 50780421305 (head 4579177) shows all 8 required checks SUCCESS: quality, unit, integration, isolation, e2e, security, docs, build.
+- Full `make verify` not rerun this session (docker build + trivy are heavy); last recorded full verify PASS was continuation 10 (`tmp/verify/verify-summary.txt`, 2026-12-21T10:21:53Z). Code changes since then are additive + config ignore; fast gates all green.
+
+### Remaining gaps / blockers
+- M1-M12 still incomplete against full spec (OAuth adapter/mocks, full MFA/account lifecycle browser evidence, full billing state-machine/provider evidence, quota metering for members/storage/API requests + usage dashboard, job idempotency/retry/dead-job evidence, real file upload/ActiveStorage flows + signed URL/Cable evidence, polished UI + verified screenshots, admin completeness, generator clean-temp-app smoke executing isolation tests in temp app, full TenantGuard matrix/RLS evaluation, observability/OTel/metrics verification, backup/restore/fault drills, full browser E2E matrix, benchmark depth + clean-clone install proof, docker e2e against disposable stack).
+- M13 pending: PR checks green on 4579177 but no merge/tag/release/publish; branch protection/release workflow evidence not re-verified this turn; this session's changes not yet pushed.
+- EX-002: local Ruby 4.0.8 runtime (patched Docker image uses 4.0.10).
+- EX-003: unfixed upstream Debian base-image CVEs remain in full Trivy image report; actionable gate passes.
+
+### Next task
+- Run `make verify` for this session's code and capture logs.
+- Commit/push changes on `work/release-readiness`, monitor PR #1 checks to green on final commit.
+- Continue highest-value gaps: real file upload/ActiveStorage tenant auth evidence, job idempotency/retry/dead-job tests, fuller browser E2E flow, OpenAPI validation in CI, generator temp-app smoke, and backup/restore/fault drill evidence.

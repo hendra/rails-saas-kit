@@ -68,3 +68,21 @@ Prior session evidence (see `docs/progress.md`): full RSpec suite 79 examples, 0
 ## Exceptions
 
 See `docs/release-status.json` (`EX-001`, `EX-002`, `EX-003`).
+
+## Session update (2026-12-21, continuation 12)
+
+### What changed
+- API: added pagination/filtering for `/api/v1/projects` and `/api/v1/projects/:project_id/tasks` (`page`, `per_page` capped at 100, `status`, `q` for projects). Responses now include `meta` (`page`, `per_page`, `total`, `total_pages`) alongside `data`.
+- API contract: added `docs/api/openapi.yaml` (OpenAPI 3.0.3) describing implemented v1 endpoints/schemas/auth/errors. Added `spec/requests/openapi_contract_spec.rb` which parses the spec and validates real API responses against the contract (me, project CRUD/list pagination, task CRUD/list/show/update/delete).
+- Generator (M9): added `lib/generators/tenant_resource` with templates for tenant-scoped migration (org FK NOT NULL + index), model, Pundit policy (ctx/organization scoped), model spec, and request spec skeleton. Added `spec/lib/tenant_resource_generator_spec.rb` proving generated Ruby compiles and includes tenant constraints. Added `generators` to `config.autoload_lib(ignore:)` to avoid Zeitwerk eager-load conflict.
+
+### Evidence (this session)
+- `bundle exec rspec --format progress` => 91 examples, 0 failures.
+- `bundle exec rspec spec/integration spec/isolation spec/system --format progress` => 16 examples, 0 failures.
+- Total passing examples observed this session: 107.
+- `bundle exec rubocop` => 145 files inspected, no offenses.
+- `bin/rails zeitwerk:check` => All is good!
+- PR #1 (work/release-readiness -> main) CI run 50780421305 (head 4579177): all 8 required checks SUCCESS (quality, unit, integration, isolation, e2e, security, docs, build).
+
+### Verdict
+- Still **NO-GO**. Changes this session improve M9/M12 evidence (API contract, pagination, generator) but do not close the remaining M0-M13 spec gaps. Full `make verify` was not rerun this session after code changes; last recorded full verify PASS remains continuation 10.

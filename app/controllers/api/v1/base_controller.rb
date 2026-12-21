@@ -64,6 +64,31 @@ module Api
         return if current_api_key.allows?(scope)
         render json: { error: "insufficient_scope" }, status: :forbidden
       end
+
+      def page_param
+        value = params.fetch(:page, 1).to_i
+        value < 1 ? 1 : value
+      end
+
+      def per_page_param(default: 25, max: 100)
+        value = params.fetch(:per_page, default).to_i
+        value = default if value < 1
+        [ value, max ].min
+      end
+
+      def paginate(scope)
+        total = scope.count
+        per_page = per_page_param
+        page = page_param
+        records = scope.offset((page - 1) * per_page).limit(per_page)
+        [ records, { page: page, per_page: per_page, total: total, total_pages: (total.to_f / per_page).ceil } ]
+      end
+
+      def render_error(code, status:, details: nil)
+        body = { error: code }
+        body[:details] = details if details
+        render json: body, status: status
+      end
     end
   end
 end

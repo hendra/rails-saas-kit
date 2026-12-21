@@ -8,7 +8,9 @@ module Api
         require_scope!("read")
         authorize Task
         tasks = policy_scope(Task).where(project: @project).order(created_at: :desc)
-        render json: { data: tasks.map { |t| task_json(t) } }
+        tasks = tasks.where(status: params[:status]) if params[:status].present?
+        records, meta = paginate(tasks)
+        render json: { data: records.map { |t| task_json(t) }, meta: meta }
       end
 
       def show

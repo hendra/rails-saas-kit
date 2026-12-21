@@ -7,7 +7,13 @@ module Api
         require_scope!("read")
         authorize Project
         projects = policy_scope(Project).order(created_at: :desc)
-        render json: { data: projects.map { |p| project_json(p) } }
+        projects = projects.where(status: params[:status]) if params[:status].present?
+        if params[:q].present?
+          q = ActiveRecord::Base.sanitize_sql_like(params[:q].to_s.strip)
+          projects = projects.where("name ILIKE ?", "%#{q}%")
+        end
+        records, meta = paginate(projects)
+        render json: { data: records.map { |p| project_json(p) }, meta: meta }
       end
 
       def show
