@@ -681,6 +681,8 @@ Base: `main` (initial commit 8673357)
 - Untracked local artifacts present (log/, scripts/autonomous-rails-saas-kit.sh, scripts/rails-saas-kit-prompt.md, storage/, tmp/, vendor/) and 4 modified screenshot binaries from local run - intentionally not committed.
 
 ### Next task
-- Commit this session's verified changes (backup/restore drill + admin jobs spec + Makefile target + progress/report updates).
-- Push and confirm PR #1 CI green on new head.
 - Continue highest-value gaps: usage/quota metering coverage (members/API requests/storage), OpenAPI/generator smoke depth, job retry/dead-job admin actions evidence, and broader E2E/browser evidence.
+- Run full `make verify` when feasible for this code line and refresh release-readiness report.
+
+### CI confirmation
+- Pushed `0e06402` to `work/release-readiness` (PR #1). GitHub Actions run 50797848676 completed **success**; all 8 required checks green (quality, unit, integration, isolation, e2e, security, docs, build).
