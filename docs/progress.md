@@ -360,3 +360,37 @@ Base: `main` (initial commit 8673357)
 - Add missing model/spec coverage for API idempotency key behavior and webhook endpoint model constraints.
 - Expand isolation matrix for API/membership/invitation/ownership-transfer race cases.
 - Continue M4-M9 implementation gaps (billing/quotas/jobs/notifications/API/OpenAPI/generators) with tests.
+
+## Session update (2026-12-21, continuation 9)
+
+### Changes made
+- Added `spec/requests/api_idempotency_spec.rb` (M9/M10 evidence): proves API project-create idempotency replay for same key+payload, conflict on same key+different payload, and tenant scoping of idempotency keys across organizations.
+- Added `spec/models/webhook_endpoint_spec.rb` and hardened `WebhookEndpoint` URL validation to require http(s) URL (small SSRF-surface reduction; outbound delivery still not implemented).
+
+### Verification (this session)
+- `make lint` => 138 files inspected, no offenses.
+- `make test` => 66 examples, 0 failures.
+- `make test-integration` => 5 examples, 0 failures.
+- `make test-isolation` => 7 examples, 0 failures.
+- `make tenantguard-audit` => static audit 0 findings; DB audit 0 high/critical (LOW RLS-not-enabled only, defense-in-depth).
+
+### Gaps (still not release-ready)
+- M1: OAuth adapter/mocks, broader account lifecycle edge cases, full browser/E2E evidence.
+- M2/M3: deeper membership/invitation/ownership-transfer race/concurrency evidence; full audit coverage matrix.
+- M4/M5: billing state machine/provider evidence end-to-end; quota coverage beyond projects (members/storage/API requests), usage dashboard, enforcement across jobs.
+- M6: job classes/idempotency/retry tests, notification delivery/preferences, file upload authorization tests, Action Cable decision/tests.
+- M7: polished UI flows and verified screenshots.
+- M8: admin controls and denial tests.
+- M9: OpenAPI spec generated/validated against real responses, pagination/filtering/errors, idempotency applied beyond project create, generators/CLI docs.
+- M10: full TenantGuard isolation matrix (jobs/storage/exports/cache/admin/API) and RLS evaluation evidence.
+- M11: real security scan evidence (Brakeman/bundle-audit/gitleaks/trivy/container scans), observability, backup/restore drill, fault tests.
+- M12: full functional browser E2E against real services, benchmarks with documented numbers, docker e2e/source install/production image checks.
+- M13: PR checks/branch protection/release workflow evidence, actual remote PR status, final release-readiness report.
+- Ruby 4.0.8 CVE warning remains environment-constrained (EX-002).
+
+### Next task
+- Run `make verify` (or stepwise gates with logs) and capture failures/evidence under `tmp/verify/`.
+- Implement/apply idempotency pattern consistently for API write endpoints; add request specs.
+- Add outbound webhook delivery/service hardening (SSRF controls, signing, retries) or document scope if deferred.
+- Extend isolation/race coverage (invitation accept vs seat limit, ownership transfer concurrency, API key revocation).
+- Produce security scan evidence and update release-readiness report.
